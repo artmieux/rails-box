@@ -1,0 +1,22 @@
+#!/bin/bash
+# Fake jq for tests. Supports only the calls build-image makes:
+#   jq -r '.KEY // ""' FILE
+filter=""
+file=""
+for arg in "$@"; do
+  case "$arg" in
+    -r) ;;
+    *)  if [ -z "$filter" ]; then filter="$arg"; else file="$arg"; fi ;;
+  esac
+done
+
+key="${filter#.}"
+key="${key%% *}"
+
+if [ -z "$key" ] || [ -z "$file" ] || [ ! -f "$file" ]; then
+  exit 1
+fi
+
+grep -Eo "\"$key\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" "$file" \
+  | sed 's/^.*:[[:space:]]*"\([^\"]*\)".*$/\1/' \
+  || true

@@ -1,0 +1,18 @@
+#!/bin/bash
+# Fake container engine for tests. Records the invocation (as `name arg arg …`)
+# to $ENGINE_LOG and exits with a status controlled by <SUBCOMMAND>_EXIT.
+sub="${1:-}"
+# `image inspect` places the subcommand in $2.
+[ "$sub" = "image" ] && sub="${2:-}"
+{
+  printf '%s' "${0##*/}"
+  printf ' %q' "$@"
+  printf '\n'
+} >> "${ENGINE_LOG:?ENGINE_LOG is not set}"
+
+case "$sub" in
+  inspect) exit "${INSPECT_EXIT:-0}" ;;
+  run)     exit "${RUN_EXIT:-0}" ;;
+  build)   exit "${BUILD_EXIT:-0}" ;;
+  *)       exit 0 ;;
+esac
