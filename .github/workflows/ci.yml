@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install bats-core
+        run: |
+          git clone --depth 1 https://github.com/bats-core/bats-core.git "$HOME/bats-core"
+          echo "$HOME/bats-core/bin" >> "$GITHUB_PATH"
+
+      - name: Install ruby
+        run: sudo apt-get update && sudo apt-get install -y ruby
+
+      - name: Run tests
+        run: bats test/

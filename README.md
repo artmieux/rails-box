@@ -1,5 +1,7 @@
 # Rails Box
 
+[![CI](https://github.com/artmieux/rails-box/actions/workflows/ci.yml/badge.svg)](https://github.com/artmieux/rails-box/actions/workflows/ci.yml)
+
 Run any Rails command without installing Ruby or Rails locally — generators, migrations, console, and more.
 
 ```sh
@@ -49,7 +51,20 @@ CONTAINER_ENGINE=docker rails-box new myapp --skip-bundle
 
 ## Installation
 
-Clone, make executable, and symlink into your `$PATH`:
+One-liner (downloads into `~/.rails-box` and links `rails-box` onto your `$PATH`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/artmieux/rails-box/main/install.sh | sh
+```
+
+Or via Homebrew (once the tap is published):
+
+```sh
+brew tap artmieux/rails-box
+brew install rails-box
+```
+
+Or clone and symlink manually:
 
 ```sh
 git clone git@github.com:artmieux/rails-box.git ~/rails-box
@@ -59,9 +74,8 @@ ln -s "$PWD/rails-box" ~/.local/bin/rails-box
 ```
 
 The script resolves its own location (following the symlink), so it finds
-`make_gemfile.rb` and the `Dockerfile` in the clone regardless of where you run
-it — the clone must stay in place. Build the image once, and `rails-box` works
-from any directory:
+`make_gemfile.rb` and the `Dockerfile` alongside it regardless of where you run
+it. Build the image once, and `rails-box` works from any directory:
 
 ```sh
 rails-box build
