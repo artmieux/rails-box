@@ -55,9 +55,9 @@ Two things set it apart:
 
 - **Podman *or* Docker** — rootless Podman works out of the box, no Docker
   Desktop license or daemon.
-- **Per-project "complete" images** — `rails-box build --gemfile` bakes a
-  project's gems so `generate`/`db:migrate`/`console` work without touching
-  your machine.
+- **Optional "complete" images** — if you want more than bootstrapping,
+  `rails-box build --gemfile` bakes a project's gems into its own image so
+  `generate`/`db:migrate`/`console` work too.
 
 ## Prerequisites
 
