@@ -106,6 +106,75 @@ JSON
   [[ "$(head -n1 "$ENGINE_LOG")" == *"--platform linux/amd64"* ]]
 }
 
+@test "builds a complete image from --gemfile" {
+  fake_path jq podman
+  cd "$(mktemp -d)"
+  cp "$REPO_ROOT/config.json" config.json
+  mkdir -p myapp
+  echo "source 'https://rubygems.org'" > myapp/Gemfile
+  run "$BUILD_IMAGE" --gemfile myapp/Gemfile
+  [ "$status" -eq 0 ]
+  local log_line
+  log_line="$(head -n1 "$ENGINE_LOG")"
+  [[ "$log_line" == *"-t rails-box-myapp"* ]]
+  [[ "$log_line" == *"--build-arg app_gemfile=true"* ]]
+  [[ "$log_line" == *"--build-arg ruby_image_version=latest"* ]]
+  [[ "$log_line" != *"-t rails-box-latest-latest"* ]]
+  [[ "$log_line" != *"-t rails-box -t"* ]]
+}
+
+@test "honors --name for the complete image tag" {
+  fake_path jq podman
+  cd "$(mktemp -d)"
+  cp "$REPO_ROOT/config.json" config.json
+  mkdir -p myapp
+  echo "source 'https://rubygems.org'" > myapp/Gemfile
+  run "$BUILD_IMAGE" --gemfile myapp/Gemfile --name custom
+  [ "$status" -eq 0 ]
+  [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-custom"* ]]
+}
+
+@test "accepts --gemfile=PATH" {
+  fake_path jq podman
+  cd "$(mktemp -d)"
+  cp "$REPO_ROOT/config.json" config.json
+  mkdir -p myapp
+  echo "source 'https://rubygems.org'" > myapp/Gemfile
+  run "$BUILD_IMAGE" --gemfile=myapp/Gemfile
+  [ "$status" -eq 0 ]
+  [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-myapp"* ]]
+}
+
+@test "errors when --gemfile points to a missing file" {
+  fake_path jq podman
+  cd "$(mktemp -d)"
+  cp "$REPO_ROOT/config.json" config.json
+  run "$BUILD_IMAGE" --gemfile nope/Gemfile
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Gemfile not found"* ]]
+}
+
+@test "errors when --name is given without --gemfile" {
+  fake_path jq podman
+  run "$BUILD_IMAGE" --name foo
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"--name requires --gemfile"* ]]
+}
+
+@test "prints usage with --help" {
+  fake_path jq podman
+  run "$BUILD_IMAGE" --help
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Usage: $BUILD_IMAGE"* ]]
+}
+
+@test "errors when --gemfile is missing its argument" {
+  fake_path jq podman
+  run "$BUILD_IMAGE" --gemfile
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"requires an argument"* ]]
+}
+
 @test "errors when config.json is missing" {
   fake_path jq podman
   cd "$(mktemp -d)"

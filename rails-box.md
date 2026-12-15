@@ -14,9 +14,9 @@ environment to run `rails` commands.
 
 | Entry | Purpose |
 |-------|---------|
-| `build-image` | Reads `config.json`, builds the image, tags it `rails-box` (latest) and `rails-box-<ruby>-<rails>` (versioned). |
+| `build-image` | Reads `config.json`, builds the image, tags it `rails-box` (latest) and `rails-box-<ruby>-<rails>` (versioned). With `--gemfile`, bakes a project's gems and tags `rails-box-<name>`. |
 | `rails-box` | Runs a Rails command in a container with the current directory mounted at `/usr/src`. |
-| `Dockerfile` | Builds from `ruby:<version>`, copies `config.json` + `make_gemfile.rb`, generates a `Gemfile`, runs `bundle install`. |
+| `Dockerfile` | Builds from `ruby:<version>`; installs the minimal rails-only Gemfile, or (via the `app_gemfile` arg) a project's `Gemfile`. |
 | `make_gemfile.rb` | Generates the `Gemfile` (source, optional `ruby` constraint, `gem 'rails'` with optional version) from `config.json`. |
 | `config.json` | Version pins: `RUBY_IMAGE_VERSION`, `RUBY_VERSION`, `RAILS_VERSION`. Empty = `latest`. |
 | `README.md` | User-facing docs. |
@@ -31,6 +31,11 @@ environment to run `rails` commands.
    Rails (with `no_document`).
 3. `rails-box` verifies the image exists and runs
    `rails <args>` with `$(pwd)` mounted at `/usr/src` (the image `WORKDIR`).
+
+With `--gemfile`, `build-image` instead copies the project's `Gemfile`
+(+ `Gemfile.lock`) into a temp build context and the Dockerfile installs those
+gems (the `app_gemfile` build arg), tagging the result `rails-box-<name>`. That
+"complete" image can run the project's `generate`/`db:migrate`/`console`.
 
 ### Container engine selection
 
@@ -63,12 +68,13 @@ when both set; `RUBY_VERSION` must not exceed `RUBY_IMAGE_VERSION`.
 ## Common commands
 
 ```sh
-./build-image                      # build latest + versioned image
-./build-image -p linux/amd64       # target platform (e.g. Apple Silicon)
-rails-box new myapp --skip-bundle
-rails-box -t 3.0.0-7.0.0 new myapp
-rails-box db:migrate
-rails-box console
+./build-image                                   # thin image (bootstrap)
+./build-image -p linux/amd64                    # target platform
+rails-box new myapp --skip-bundle               # create a project
+# drive a project with a complete image:
+./build-image --gemfile myapp/Gemfile --name myapp
+rails-box -t myapp generate scaffold Post title:string
+rails-box -t myapp db:migrate
 ```
 
 ## Testing

@@ -3,10 +3,19 @@ FROM ruby:${ruby_image_version}
 
 WORKDIR /usr/src
 
-COPY config.json make_gemfile.rb ./
-RUN ruby make_gemfile.rb
+# When true, the build context contains a project Gemfile (and optional
+# Gemfile.lock) to install instead of the minimal rails-only Gemfile generated
+# from config.json. This produces a "complete" image able to run the project's
+# generators, migrations, and console.
+ARG app_gemfile=false
+
+COPY . ./
 
 RUN bundle config set --global no_document true \
-    && bundle install
+    && if [ "$app_gemfile" = "true" ]; then \
+         bundle install; \
+       else \
+         ruby make_gemfile.rb && bundle install; \
+       fi
 
 CMD ["rails", "-v"]

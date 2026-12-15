@@ -2,6 +2,7 @@
 set -euo pipefail
 
 json_file="config.json"
+script_dir=$(cd "$(dirname "$0")" && pwd)
 
 if ! command -v jq &> /dev/null; then
   echo "Error: jq is not installed. Install it via: brew install jq" >&2
@@ -26,28 +27,67 @@ fi
 
 usage() {
   cat <<EOF
-Usage: $0 [-h] [-p PLATFORM]
+Usage: $0 [-h] [-p PLATFORM] [-g GEMFILE] [-n NAME]
 
 Build a container image with Ruby and Rails installed, as configured in
 $json_file. The image is tagged as both rails-box (latest) and
 rails-box-<ruby_v>-<rails_v>.
 
+With --gemfile, also install a project's Gemfile (a "complete" image that can
+run the project's generators, migrations, and console). The image is then
+tagged rails-box-<name> (name defaults to the Gemfile's directory).
+
 Options:
-  -h          Show this help message
-  -p PLATFORM  Set target platform (e.g. linux/amd64, linux/arm64)
+  -h, --help              Show this help message
+  -p PLATFORM             Set target platform (e.g. linux/amd64, linux/arm64)
+  -g, --gemfile PATH      Path to a project Gemfile to bake into the image
+  -n, --name NAME         Tag name for the complete image (default: Gemfile's dir)
 EOF
 }
 
 platform=""
+gemfile=""
+name=""
 
-while getopts ":hp:" opt; do
+while getopts ":hp:g:n:-:" opt; do
   case $opt in
     h) usage; exit 0 ;;
     p) platform="$OPTARG" ;;
+    g) gemfile="$OPTARG" ;;
+    n) name="$OPTARG" ;;
+    -)
+      case "$OPTARG" in
+        help) usage; exit 0 ;;
+        gemfile=*) gemfile="${OPTARG#*=}" ;;
+        name=*)    name="${OPTARG#*=}" ;;
+        gemfile|name)
+          val="${!OPTIND:-}"
+          if [ -z "$val" ]; then
+            echo "Option --$OPTARG requires an argument." >&2
+            exit 1
+          fi
+          if [ "$OPTARG" = "gemfile" ]; then gemfile="$val"; else name="$val"; fi
+          OPTIND=$((OPTIND+1))
+          ;;
+        *) echo "Invalid option: --$OPTARG" >&2; usage >&2; exit 1 ;;
+      esac
+      ;;
     \?) echo "Invalid option: -$OPTARG" >&2; usage >&2; exit 1 ;;
     :)  echo "Option -$OPTARG requires an argument." >&2; exit 1 ;;
   esac
 done
+shift $((OPTIND-1))
+
+if [ $# -ne 0 ]; then
+  echo "Error: unexpected argument: $1" >&2
+  usage >&2
+  exit 1
+fi
+
+if [ -n "$name" ] && [ -z "$gemfile" ]; then
+  echo "Error: --name requires --gemfile." >&2
+  exit 1
+fi
 
 if [ ! -f "$json_file" ]; then
   echo "Error: $json_file not found." >&2
@@ -63,7 +103,37 @@ rails_version="${rails_version:-latest}"
 echo "Ruby image version: $ruby_version"
 echo "Rails version: $rails_version"
 
+# Assemble a minimal build context (temp dir) with exactly what the Dockerfile
+# needs, so a project Gemfile can be baked in from outside the repo.
+context_dir=$(mktemp -d)
+trap 'rm -rf "$context_dir"' EXIT
+cp "$json_file" "$script_dir/make_gemfile.rb" "$context_dir/"
+
+tags=(-t rails-box -t "rails-box-$ruby_version-$rails_version")
+build_args=(--build-arg "ruby_image_version=$ruby_version")
+
+if [ -n "$gemfile" ]; then
+  gemfile_abs=$(cd "$(dirname "$gemfile")" && pwd)/$(basename "$gemfile")
+  if [ ! -f "$gemfile_abs" ]; then
+    echo "Error: Gemfile not found: $gemfile" >&2
+    exit 1
+  fi
+  if [ -z "$name" ]; then
+    name=$(basename "$(dirname "$gemfile_abs")")
+  fi
+  cp "$gemfile_abs" "$context_dir/Gemfile"
+  if [ -f "$gemfile_abs.lock" ]; then
+    cp "$gemfile_abs.lock" "$context_dir/Gemfile.lock"
+  fi
+  tags=(-t "rails-box-$name")
+  build_args+=(--build-arg "app_gemfile=true")
+  echo "Gemfile: $gemfile_abs"
+  echo "Complete image tag: rails-box-$name"
+fi
+
 "$container_engine" build \
   ${platform:+--platform "$platform"} \
-  -t rails-box -t "rails-box-$ruby_version-$rails_version" \
-  --build-arg "ruby_image_version=$ruby_version" .
+  -f "$script_dir/Dockerfile" \
+  "${tags[@]}" \
+  "${build_args[@]}" \
+  "$context_dir"

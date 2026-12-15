@@ -16,7 +16,7 @@ fake_path() {
   for bin in "$@"; do
     ln -s "$FAKE_BIN/$bin" "$tmp/$bin"
   done
-  for tool in mktemp cp cat head sed grep rm; do
+  for tool in mktemp mkdir cp cat head sed grep rm dirname basename; do
     path="$(command -v "$tool" 2>/dev/null || true)"
     [ -n "$path" ] && ln -s "$path" "$tmp/$tool"
   done

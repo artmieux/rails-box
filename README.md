@@ -82,12 +82,35 @@ Edit `config.json` to pin versions. Empty values default to `latest`.
 ## Building the image
 
 ```sh
-./build-image [-h] [-p PLATFORM]
+./build-image [-h] [-p PLATFORM] [-g GEMFILE] [-n NAME]
 ```
 
 This builds a Ruby image with Rails installed. The image is tagged as both `rails-box` (convenience alias for the latest build) and `rails-box-<ruby_v>-<rails_v>` (versioned, so multiple configurations can coexist).
 
 Use `-p` to set the target platform (e.g. `linux/amd64` for Apple Silicon Macs to avoid native gem compilation issues). Pass `-h` to see usage details.
+
+### Complete image (run a project's full command set)
+
+The image above is deliberately thin — it contains only Rails, so it can
+bootstrap a project (`rails new`) but not run a project's own commands, which
+need the gems from that project's `Gemfile` (`propshaft`, `sqlite3`, `puma`, …).
+
+To build a project-specific image that can run `generate`, `db:migrate`,
+`console`, and the rest, point `--gemfile` at the project's `Gemfile`:
+
+```sh
+./build-image --gemfile path/to/myapp/Gemfile --name myapp
+```
+
+This installs the project's gems and tags the image `rails-box-myapp`.
+`--name` defaults to the `Gemfile`'s parent directory, so it can be omitted
+when that's already the name you want. Then drive the project with `-t`:
+
+```sh
+cd myapp
+rails-box -t myapp generate scaffold Post title:string body:text
+rails-box -t myapp db:migrate
+```
 
 ## Installing the rails-box script
 
@@ -120,6 +143,11 @@ rails-box [-t ruby_v-rails_v] rails_command [rails_command_parameters]
 ```
 
 This runs the command inside the latest image (or the versioned image if `-t` is used), passing all arguments through to `rails`.
+
+> Commands that act on an existing project (`generate`, `db:migrate`, `console`,
+> …) need the project's gems, which the thin image doesn't include. Build a
+> complete image with `build-image --gemfile` (above) and select it with
+> `rails-box -t <name>` for those.
 
 Pass `-h` to see usage details.
 

@@ -17,7 +17,8 @@ it works, and its conventions.
   (podman preferred when both are present). The shared engine-detection block
   is duplicated in `build-image` and `rails-box` — keep them in sync.
 - **Entry points:**
-  - `build-image` — builds and tags the image.
+  - `build-image` — builds and tags the image; `--gemfile PATH` bakes a
+    project's gems into a `rails-box-<name>` image.
   - `rails-box` — runs a Rails command in a container with `$(pwd)` mounted.
   - `make_gemfile.rb` — generates the `Gemfile` from `config.json` (runs inside
     the image).
