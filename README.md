@@ -4,14 +4,33 @@
 
 Run any Rails command without installing Ruby or Rails locally — generators, migrations, console, and more.
 
-```sh
-# Bootstrap a new Rails project
-rails-box new myapp --skip-bundle
+## Quick start
 
-# Drive a project with a complete image (see "Complete image" below)
+Install it:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/artmieux/rails-box/main/install.sh | sh
+# or: brew tap artmieux/rails-box && brew install rails-box
+```
+
+Bootstrapping is normally a chicken-and-egg: `rails new` is itself a Rails
+command, so you'd install Ruby *and* Rails before creating a project. The image
+already ships both, so you skip that:
+
+```sh
+rails-box new myapp --skip-bundle            # 1. create the project
+rails-box build --gemfile myapp/Gemfile      # 2. one image with the app's gems
+cd myapp
 rails-box -t myapp generate scaffold Post title:string body:text
-rails-box -t myapp db:migrate
+rails-box -t myapp db:migrate                # 3. migrations, console, etc. just work
 rails-box -t myapp console
+```
+
+Pin the Ruby and Rails versions:
+
+```sh
+rails-box build --ruby_version 3.4.0 --rails_version 8.0.0
+rails-box -t 3.4.0-8.0.0 new otherapp --skip-bundle
 ```
 
 Use a container image — no need to install Ruby, rbenv, or match gem versions on your machine.
@@ -70,38 +89,6 @@ To force a specific engine, prefix the command:
 ```sh
 CONTAINER_ENGINE=docker rails-box build
 CONTAINER_ENGINE=docker rails-box new myapp --skip-bundle
-```
-
-## Installation
-
-One-liner (downloads into `~/.rails-box` and links `rails-box` onto your `$PATH`):
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/artmieux/rails-box/main/install.sh | sh
-```
-
-Or via Homebrew (once the tap is published):
-
-```sh
-brew tap artmieux/rails-box
-brew install rails-box
-```
-
-Or clone and symlink manually:
-
-```sh
-git clone git@github.com:artmieux/rails-box.git ~/rails-box
-cd ~/rails-box
-chmod +x rails-box
-ln -s "$PWD/rails-box" ~/.local/bin/rails-box
-```
-
-The script resolves its own location (following the symlink), so it finds
-`make_gemfile.rb` and the `Dockerfile` alongside it regardless of where you run
-it. Build the image once, and `rails-box` works from any directory:
-
-```sh
-rails-box build
 ```
 
 ## Specifying versions
@@ -165,9 +152,16 @@ rails-box -t myapp db:migrate
 ## Creating a new Rails app
 
 ```sh
-rails-box [-t TAG] [-h] new myproject --skip-bundle
+rails-box new myproject --skip-bundle
 cd myproject
 bundle install
+```
+
+To bootstrap with specific versions, build a pinned image and select it with `-t`:
+
+```sh
+rails-box build --ruby_version 3.4.0 --rails_version 8.0.0
+rails-box -t 3.4.0-8.0.0 new myproject --skip-bundle
 ```
 
 Use `-t` to select a specific tagged image (a versioned build or a complete image); the `rails-box-` prefix is added automatically.
@@ -190,6 +184,17 @@ This runs the command inside the latest image (or the tagged image selected by `
 > `rails-box -t <name>` for those.
 
 Pass `-h` to see usage details.
+
+## Development
+
+To run from a checkout instead of the installer:
+
+```sh
+git clone git@github.com:artmieux/rails-box.git ~/rails-box
+cd ~/rails-box
+chmod +x rails-box
+ln -s "$PWD/rails-box" ~/.local/bin/rails-box
+```
 
 ## Testing
 
