@@ -67,10 +67,6 @@ Two things set it apart:
 - [jq](https://jqlang.github.io/jq/) — a lightweight JSON processor (needed to
   build an image; install via `brew install jq` on macOS)
 
-On macOS, Podman runs in a VM: `brew install podman`, then
-`podman machine init && podman machine start` before first use. Docker Desktop
-is a GUI app whose CLI is on `$PATH` by default.
-
 ### Choosing the container engine
 
 The script auto-detects the engine in this order:
