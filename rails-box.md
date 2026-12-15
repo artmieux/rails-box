@@ -17,7 +17,7 @@ environment to run `rails` commands.
 | `rails-box` | Single entry point. By default runs a Rails command in a container with the current directory mounted at `/usr/src`; the `build` subcommand builds the image (from `config.json`, tagged `rails-box` + `rails-box-<ruby>-<rails>`, or `rails-box-<name>` with `--gemfile`). |
 | `Dockerfile` | Builds from `ruby:<version>`; installs the minimal rails-only Gemfile, or (via the `app_gemfile` arg) a project's `Gemfile`. |
 | `make_gemfile.rb` | Generates the `Gemfile` (source, optional `ruby` constraint, `gem 'rails'` with optional version) from `config.json`. |
-| `config.json` | Version pins: `RUBY_IMAGE_VERSION`, `RUBY_VERSION`, `RAILS_VERSION`. Empty = `latest`. |
+| `config.json` | Version pins: `RUBY_IMAGE_VERSION` (base image) and `RAILS_VERSION` (Rails gem). Empty = `latest`. |
 | `README.md` | User-facing docs. |
 | `test/` | Bats test suite (mocks the engine + `jq`). |
 | `LICENSE` | MIT. |
@@ -56,17 +56,12 @@ If neither is found, it errors with an install hint.
 ```json
 {
   "RUBY_IMAGE_VERSION": "3.0.0",
-  "RUBY_VERSION":       "3.0.0",
   "RAILS_VERSION":      "7.0.0"
 }
 ```
 
 - `RUBY_IMAGE_VERSION` — base `ruby:x.y.z` image to pull.
-- `RUBY_VERSION` — writes `ruby 'x.y.z'` into the Gemfile.
 - `RAILS_VERSION` — Rails gem version installed in the image.
-
-`RUBY_IMAGE_VERSION` and `RUBY_VERSION` are independent but must be compatible
-when both set; `RUBY_VERSION` must not exceed `RUBY_IMAGE_VERSION`.
 
 ## Common commands
 

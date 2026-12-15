@@ -24,8 +24,8 @@ it works, and its conventions.
     (following symlinks), not the cwd.
   - `make_gemfile.rb` — generates the `Gemfile` from `config.json` (runs inside
     the image).
-- **Config:** `config.json` pins `RUBY_IMAGE_VERSION`, `RUBY_VERSION`,
-  `RAILS_VERSION`. Empty values default to `latest`.
+- **Config:** `config.json` pins `RUBY_IMAGE_VERSION` (base image) and
+  `RAILS_VERSION` (Rails gem). Empty values default to `latest`.
 - **Tests:** Bats suite in `test/` (`bats test/`). It mocks the container
   engine and `jq` via fakes in `test/bin/`, so no Docker/Podman is needed.
 

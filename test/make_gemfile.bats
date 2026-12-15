@@ -8,7 +8,7 @@ setup() {
 
 @test "writes a Gemfile with source and the rails gem" {
   require_ruby
-  echo '{"RUBY_VERSION":"","RAILS_VERSION":""}' > config.json
+  echo '{"RAILS_VERSION":""}' > config.json
   run ruby "$MAKE_GEMFILE"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Gemfile created successfully"* ]]
@@ -16,34 +16,12 @@ setup() {
   [ "$status" -eq 0 ]
   run grep -q "gem 'rails'" Gemfile
   [ "$status" -eq 0 ]
-  run grep -q "ruby '" Gemfile
-  [ "$status" -eq 1 ]
 }
 
-@test "pins the ruby version in the Gemfile when set" {
+@test "pins the rails version when set" {
   require_ruby
-  echo '{"RUBY_VERSION":"3.0.0","RAILS_VERSION":""}' > config.json
+  echo '{"RAILS_VERSION":"7.0.0"}' > config.json
   run ruby "$MAKE_GEMFILE"
-  [ "$status" -eq 0 ]
-  run grep -q "ruby '3.0.0'" Gemfile
-  [ "$status" -eq 0 ]
-}
-
-@test "pins the rails version in the Gemfile when set" {
-  require_ruby
-  echo '{"RUBY_VERSION":"","RAILS_VERSION":"7.0.0"}' > config.json
-  run ruby "$MAKE_GEMFILE"
-  [ "$status" -eq 0 ]
-  run grep -q "gem 'rails', '7.0.0'" Gemfile
-  [ "$status" -eq 0 ]
-}
-
-@test "pins both versions when both are set" {
-  require_ruby
-  echo '{"RUBY_VERSION":"3.0.0","RAILS_VERSION":"7.0.0"}' > config.json
-  run ruby "$MAKE_GEMFILE"
-  [ "$status" -eq 0 ]
-  run grep -q "ruby '3.0.0'" Gemfile
   [ "$status" -eq 0 ]
   run grep -q "gem 'rails', '7.0.0'" Gemfile
   [ "$status" -eq 0 ]

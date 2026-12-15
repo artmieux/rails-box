@@ -78,16 +78,12 @@ Edit `config.json` to pin versions. Empty values default to `latest`.
 ```json
 {
   "RUBY_IMAGE_VERSION":   "3.0.0",
-  "RUBY_VERSION":         "3.0.0",
   "RAILS_VERSION":        "7.0.0"
 }
 ```
 
 - **`RUBY_IMAGE_VERSION`** — which `ruby:x.y.z` base image the container engine pulls.
-- **`RUBY_VERSION`** — writes `ruby 'x.y.z'` into the Gemfile so Bundler enforces it at runtime.
 - **`RAILS_VERSION`** — the Rails gem version installed in the image.
-
-`RUBY_IMAGE_VERSION` and `RUBY_VERSION` are independently configurable but must be compatible when both are set. You can pin one without the other. If `RUBY_VERSION` is specified, it must not exceed `RUBY_IMAGE_VERSION` (or Bundler will refuse to install). A typical pattern: leave `RUBY_IMAGE_VERSION` empty (pulls `latest`) and set `RUBY_VERSION` to pin the Gemfile constraint.
 
 ## Building the image
 
