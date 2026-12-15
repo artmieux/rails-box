@@ -10,7 +10,7 @@ Install it:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/artmieux/rails-box/main/install.sh | sh
-# or: brew tap artmieux/rails-box && brew install rails-box
+# or: brew tap artmieux/rails-box && brew trust artmieux/rails-box && brew install rails-box
 ```
 
 Bootstrapping is normally a chicken-and-egg: You need Ruby and Rails installed

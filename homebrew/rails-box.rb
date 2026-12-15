@@ -11,6 +11,7 @@
 #
 # Users then run:
 #   brew tap artmieux/rails-box
+#   brew trust artmieux/rails-box   # Homebrew 7 requires trusting third-party taps
 #   brew install rails-box
 class RailsBox < Formula
   desc "Run Rails commands in a container without installing Ruby locally"
