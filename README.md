@@ -22,6 +22,29 @@ Bundler already manages a Rails project's dependencies — every generated proje
 
 Rails Box provides exactly that: a thin container image with Ruby and the Rails gem. Use it to bootstrap the project, then `cd` into it and let Bundler take over. The gems in the image are only used to generate the project — after that, your local Bundler installs whatever the project's `Gemfile` specifies.
 
+## Why not just …?
+
+rails-box isn't a replacement for a full local Ruby environment — a daily Rails
+developer may still want rbenv/mise for editor and debugger integration. It's
+for the rest of the time: you want to run a Rails command *now* without
+installing or maintaining a Ruby toolchain.
+
+| Instead of | rails-box |
+|------------|-----------|
+| [rbenv](https://github.com/rbenv/rbenv) / [mise](https://mise.jdx.dev) / [asdf](https://asdf-vm.com) — install & switch Ruby versions | No local Ruby at all; the image carries it |
+| [Docker Compose](https://docs.docker.com/compose/) + a custom `Dockerfile` | Zero config for the common case; one shared image |
+| [Devcontainers](https://containers.dev) — a full containerized editor environment | Lighter: just run commands, no editor plumbing |
+| `docker run -it ruby:3 rails …` typed by hand | Version pinning, image tags, mount handling, engine autodetect — one command |
+| `brew install ruby` (system Ruby) | Isolated, no PATH or version conflicts |
+
+Two things set it apart:
+
+- **Podman *or* Docker** — rootless Podman works out of the box, no Docker
+  Desktop license or daemon.
+- **Per-project "complete" images** — `rails-box build --gemfile` bakes a
+  project's gems so `generate`/`db:migrate`/`console` work without touching
+  your machine.
+
 ## Prerequisites
 
 - A container engine — either [Podman](https://podman.io/) or
