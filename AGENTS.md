@@ -18,10 +18,10 @@ it works, and its conventions.
   function.
 - **Entry points:**
   - `rails-box` — single script. Runs a Rails command by default, or builds the
-    image via the `build` subcommand (also reachable through the `build-image`
-    symlink). `--gemfile PATH` bakes a project's gems into a `rails-box-<name>`
-    image. Resolves `config.json`/`make_gemfile.rb`/`Dockerfile` from its own
-    directory (following symlinks), not the cwd.
+    image via the `build` subcommand. `--gemfile PATH` bakes a project's gems
+    into a `rails-box-<name>` image. Resolves
+    `config.json`/`make_gemfile.rb`/`Dockerfile` from its own directory
+    (following symlinks), not the cwd.
   - `make_gemfile.rb` — generates the `Gemfile` from `config.json` (runs inside
     the image).
 - **Config:** `config.json` pins `RUBY_IMAGE_VERSION`, `RUBY_VERSION`,

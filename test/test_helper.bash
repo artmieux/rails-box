@@ -2,7 +2,6 @@
 
 # Absolute paths to the scripts under test.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILD_IMAGE="$REPO_ROOT/build-image"
 RAILS_BOX="$REPO_ROOT/rails-box"
 MAKE_GEMFILE="$REPO_ROOT/make_gemfile.rb"
 FAKE_BIN="$REPO_ROOT/test/bin"

@@ -3,8 +3,7 @@ set -euo pipefail
 
 # Resolve this script's real location (following symlinks) so its sibling files
 # — config.json, make_gemfile.rb, Dockerfile — are found regardless of the
-# working directory or how the script is invoked (rails-box, a build-image
-# symlink, or `rails-box build`).
+# working directory or how the script is invoked (rails-box, or `rails-box build`).
 script_path="$0"
 while [ -L "$script_path" ]; do
   d=$(cd -P "$(dirname "$script_path")" && pwd)
@@ -54,8 +53,7 @@ EOF
 }
 
 build_usage() {
-  local prog="$0"
-  [ "$(basename "$0")" != "build-image" ] && prog="$0 build"
+  local prog="$0 build"
   cat <<EOF
 Usage: $prog [-p PLATFORM] [-g GEMFILE] [-n NAME]
 
@@ -205,10 +203,8 @@ do_build() {
     "$context_dir"
 }
 
-# Dispatch: a `build-image` symlink, or `rails-box build`, → build; else run.
-if [ "$(basename "$0")" = "build-image" ]; then
-  do_build "$@"
-elif [ "${1:-}" = "build" ]; then
+# Dispatch: `rails-box build` → build; otherwise run a Rails command.
+if [ "${1:-}" = "build" ]; then
   shift
   do_build "$@"
 else

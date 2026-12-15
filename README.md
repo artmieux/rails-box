@@ -27,9 +27,14 @@ Rails Box provides exactly that: a thin container image with Ruby and the Rails 
 ## Prerequisites
 
 - A container engine — either [Podman](https://podman.io/) or
-  [Docker Desktop](https://docs.docker.com/desktop/). Both work; the scripts
-  prefer Podman when both are installed.
-- [jq](https://jqlang.github.io/jq/) — a lightweight JSON processor (install via `brew install jq` on macOS)
+  [Docker Desktop](https://docs.docker.com/desktop/). Both work; the script
+  prefers Podman when both are installed.
+- [jq](https://jqlang.github.io/jq/) — a lightweight JSON processor (needed to
+  build an image; install via `brew install jq` on macOS)
+
+On macOS, Podman runs in a VM: `brew install podman`, then
+`podman machine init && podman machine start` before first use. Docker Desktop
+is a GUI app whose CLI is on `$PATH` by default.
 
 ### Choosing the container engine
 
@@ -42,24 +47,28 @@ The scripts auto-detect the engine in this order:
 To force a specific engine, prefix the command:
 
 ```sh
-CONTAINER_ENGINE=docker ./build-image
+CONTAINER_ENGINE=docker rails-box build
 CONTAINER_ENGINE=docker rails-box new myapp --skip-bundle
 ```
 
-## Getting Started
+## Installation
 
-Clone this repository to your local machine:
+Clone, make executable, and symlink into your `$PATH`:
 
 ```sh
-git clone git@github.com:artmieux/rails-box.git
-cd rails-box
+git clone git@github.com:artmieux/rails-box.git ~/rails-box
+cd ~/rails-box
+chmod +x rails-box
+ln -s "$PWD/rails-box" ~/.local/bin/rails-box
 ```
 
-Ensure the script is executable (`build-image` is a symlink to `rails-box`, so
-it needs no separate `chmod`):
+The script resolves its own location (following the symlink), so it finds
+`config.json`, `make_gemfile.rb`, and the `Dockerfile` in the clone regardless
+of where you run it — the clone must stay in place. Build the image once, and
+`rails-box` works from any directory:
 
 ```sh
-chmod +x rails-box
+rails-box build
 ```
 
 ## Specifying versions
@@ -86,11 +95,9 @@ Edit `config.json` to pin versions. Empty values default to `latest`.
 rails-box build [-p PLATFORM] [-g GEMFILE] [-n NAME]
 ```
 
-`build-image` is a symlink to `rails-box`, so `build-image …` is shorthand for
-`rails-box build …`. Both build a Ruby image with Rails installed, tagged as
-`rails-box` (convenience alias for the latest build) and
-`rails-box-<ruby_v>-<rails_v>` (versioned, so multiple configurations can
-coexist).
+This builds a Ruby image with Rails installed, tagged as `rails-box`
+(convenience alias for the latest build) and `rails-box-<ruby_v>-<rails_v>`
+(versioned, so multiple configurations can coexist).
 
 Use `-p` to set the target platform (e.g. `linux/amd64` for Apple Silicon Macs to avoid native gem compilation issues). Pass `-h` to see usage details.
 
@@ -117,20 +124,6 @@ rails-box -t myapp generate scaffold Post title:string body:text
 rails-box -t myapp db:migrate
 ```
 
-## Installing
-
-Symlink `rails-box` (and optionally `build-image`) into a directory on your
-`$PATH` so either name can be used from any directory:
-
-```sh
-sudo ln -s "$PWD/rails-box" /usr/local/bin/rails-box
-sudo ln -s "$PWD/rails-box" /usr/local/bin/build-image
-```
-
-The scripts resolve their own location, so `config.json`, `make_gemfile.rb`,
-and the `Dockerfile` are found regardless of where you run them from. This only
-needs to be repeated if the script itself is updated.
-
 ## Creating a new Rails app
 
 ```sh
@@ -155,7 +148,7 @@ This runs the command inside the latest image (or the versioned image if `-t` is
 
 > Commands that act on an existing project (`generate`, `db:migrate`, `console`,
 > …) need the project's gems, which the thin image doesn't include. Build a
-> complete image with `build-image --gemfile` (above) and select it with
+> complete image with `rails-box build --gemfile` (above) and select it with
 > `rails-box -t <name>` for those.
 
 Pass `-h` to see usage details.
@@ -170,5 +163,5 @@ so no Docker/Podman installation is required:
 bats test/
 ```
 
-The suite covers `build-image`, `rails-box`, and `make_gemfile.rb` —
+The suite covers `rails-box` (run + build modes) and `make_gemfile.rb` —
 engine selection, config mapping, flag handling, and error paths.

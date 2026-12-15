@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fake jq for tests. Supports only the calls build-image makes:
+# Fake jq for tests. Supports only the calls `rails-box build` makes:
 #   jq -r '.KEY // ""' FILE
 filter=""
 file=""

@@ -10,10 +10,10 @@ teardown() {
   engine_teardown
 }
 
-@test "prints build usage with -h (build-image symlink)" {
-  run "$BUILD_IMAGE" -h
+@test "prints build usage with -h" {
+  run "$RAILS_BOX" build -h
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Usage: $BUILD_IMAGE"* ]]
+  [[ "$output" == *"Usage: $RAILS_BOX build"* ]]
 }
 
 @test "prints build usage via 'rails-box build -h'" {
@@ -23,35 +23,35 @@ teardown() {
 }
 
 @test "prints build usage with --help" {
-  run "$BUILD_IMAGE" --help
+  run "$RAILS_BOX" build --help
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Usage: $BUILD_IMAGE"* ]]
+  [[ "$output" == *"Usage: $RAILS_BOX build"* ]]
 }
 
 @test "errors when jq is not installed" {
   fake_path podman
-  run "$BUILD_IMAGE"
+  run "$RAILS_BOX" build
   [ "$status" -eq 1 ]
   [[ "$output" == *"jq is not installed"* ]]
 }
 
 @test "errors when no container engine is installed" {
   fake_path jq
-  run "$BUILD_IMAGE"
+  run "$RAILS_BOX" build
   [ "$status" -eq 1 ]
   [[ "$output" == *"neither Podman nor Docker"* ]]
 }
 
 @test "prefers podman when both engines are present" {
   fake_path jq podman docker
-  run "$BUILD_IMAGE"
+  run "$RAILS_BOX" build
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == podman\ build* ]]
 }
 
 @test "falls back to docker when podman is absent" {
   fake_path jq docker
-  run "$BUILD_IMAGE"
+  run "$RAILS_BOX" build
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == docker\ build* ]]
 }
@@ -59,7 +59,7 @@ teardown() {
 @test "honors CONTAINER_ENGINE override" {
   fake_path jq docker
   export CONTAINER_ENGINE=docker
-  run "$BUILD_IMAGE"
+  run "$RAILS_BOX" build
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == docker\ build* ]]
 }
@@ -67,7 +67,7 @@ teardown() {
 @test "errors when CONTAINER_ENGINE names a missing binary" {
   fake_path jq docker
   export CONTAINER_ENGINE=podman
-  run "$BUILD_IMAGE"
+  run "$RAILS_BOX" build
   [ "$status" -eq 1 ]
   [[ "$output" == *"podman"* ]]
   [[ "$output" == *"not installed"* ]]
@@ -75,7 +75,7 @@ teardown() {
 
 @test "builds with latest defaults when config values are empty" {
   fake_path jq podman
-  run "$BUILD_IMAGE"
+  run "$RAILS_BOX" build
   [ "$status" -eq 0 ]
   local log_line
   log_line="$(head -n1 "$ENGINE_LOG")"
@@ -103,7 +103,7 @@ JSON
 
 @test "passes the -p platform flag to the build" {
   fake_path jq podman
-  run "$BUILD_IMAGE" -p linux/amd64
+  run "$RAILS_BOX" build -p linux/amd64
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == *"--platform linux/amd64"* ]]
 }
@@ -113,7 +113,7 @@ JSON
   cd "$(mktemp -d)"
   mkdir -p myapp
   echo "source 'https://rubygems.org'" > myapp/Gemfile
-  run "$BUILD_IMAGE" --gemfile myapp/Gemfile
+  run "$RAILS_BOX" build --gemfile myapp/Gemfile
   [ "$status" -eq 0 ]
   local log_line
   log_line="$(head -n1 "$ENGINE_LOG")"
@@ -129,7 +129,7 @@ JSON
   cd "$(mktemp -d)"
   mkdir -p myapp
   echo "source 'https://rubygems.org'" > myapp/Gemfile
-  run "$BUILD_IMAGE" --gemfile myapp/Gemfile --name custom
+  run "$RAILS_BOX" build --gemfile myapp/Gemfile --name custom
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-custom"* ]]
 }
@@ -139,28 +139,28 @@ JSON
   cd "$(mktemp -d)"
   mkdir -p myapp
   echo "source 'https://rubygems.org'" > myapp/Gemfile
-  run "$BUILD_IMAGE" --gemfile=myapp/Gemfile
+  run "$RAILS_BOX" build --gemfile=myapp/Gemfile
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-myapp"* ]]
 }
 
 @test "errors when --gemfile points to a missing file" {
   fake_path jq podman
-  run "$BUILD_IMAGE" --gemfile nope/Gemfile
+  run "$RAILS_BOX" build --gemfile nope/Gemfile
   [ "$status" -eq 1 ]
   [[ "$output" == *"Gemfile not found"* ]]
 }
 
 @test "errors when --name is given without --gemfile" {
   fake_path jq podman
-  run "$BUILD_IMAGE" --name foo
+  run "$RAILS_BOX" build --name foo
   [ "$status" -eq 1 ]
   [[ "$output" == *"--name requires --gemfile"* ]]
 }
 
 @test "errors when --gemfile is missing its argument" {
   fake_path jq podman
-  run "$BUILD_IMAGE" --gemfile
+  run "$RAILS_BOX" build --gemfile
   [ "$status" -eq 1 ]
   [[ "$output" == *"requires an argument"* ]]
 }
@@ -177,14 +177,14 @@ JSON
 
 @test "errors on an invalid option" {
   fake_path jq podman
-  run "$BUILD_IMAGE" -x
+  run "$RAILS_BOX" build -x
   [ "$status" -eq 1 ]
   [[ "$output" == *"Invalid option"* ]]
 }
 
 @test "errors when -p is missing its argument" {
   fake_path jq podman
-  run "$BUILD_IMAGE" -p
+  run "$RAILS_BOX" build -p
   [ "$status" -eq 1 ]
   [[ "$output" == *"requires an argument"* ]]
 }

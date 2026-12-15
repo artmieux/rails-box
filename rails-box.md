@@ -14,8 +14,7 @@ environment to run `rails` commands.
 
 | Entry | Purpose |
 |-------|---------|
-| `rails-box` | Single entry point. By default runs a Rails command in a container with the current directory mounted at `/usr/src`; the `build` subcommand builds the image. |
-| `build-image` | Symlink to `rails-box`; invokes build mode. Builds from `config.json`, tags `rails-box` (latest) and `rails-box-<ruby>-<rails>` (versioned), or `rails-box-<name>` with `--gemfile`. |
+| `rails-box` | Single entry point. By default runs a Rails command in a container with the current directory mounted at `/usr/src`; the `build` subcommand builds the image (from `config.json`, tagged `rails-box` + `rails-box-<ruby>-<rails>`, or `rails-box-<name>` with `--gemfile`). |
 | `Dockerfile` | Builds from `ruby:<version>`; installs the minimal rails-only Gemfile, or (via the `app_gemfile` arg) a project's `Gemfile`. |
 | `make_gemfile.rb` | Generates the `Gemfile` (source, optional `ruby` constraint, `gem 'rails'` with optional version) from `config.json`. |
 | `config.json` | Version pins: `RUBY_IMAGE_VERSION`, `RUBY_VERSION`, `RAILS_VERSION`. Empty = `latest`. |
@@ -25,9 +24,8 @@ environment to run `rails` commands.
 
 ## How it works
 
-`rails-box` is a single script that dispatches on how it's invoked: a
-`build-image` symlink (or a `build` first argument) selects build mode,
-otherwise it runs a Rails command.
+`rails-box` is a single script that dispatches on its first argument: a
+`build` argument selects build mode, otherwise it runs a Rails command.
 
 Build mode reads `RUBY_IMAGE_VERSION` (base image) and `RAILS_VERSION` (Rails
 gem) from `config.json`, then builds with those as a build arg and image tag.
