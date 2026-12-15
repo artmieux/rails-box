@@ -17,8 +17,8 @@ class RailsBox < Formula
   homepage "https://github.com/artmieux/rails-box"
   license "MIT"
 
-  url "https://github.com/artmieux/rails-box/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "91ceccf473a60601c2825c619bdd1f7ebe6f0cc9e5d0832f15a07f43659716f8"
+  url "https://github.com/artmieux/rails-box/archive/refs/tags/v0.1.1.tar.gz"
+  sha256 "6cfb9819aace74f86f25234fde0555a099c60b3d24523331c91f12793fb78653"
   head "https://github.com/artmieux/rails-box.git", branch: "main"
 
   depends_on "jq"
