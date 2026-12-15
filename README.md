@@ -59,9 +59,9 @@ ln -s "$PWD/rails-box" ~/.local/bin/rails-box
 ```
 
 The script resolves its own location (following the symlink), so it finds
-`config.json`, `make_gemfile.rb`, and the `Dockerfile` in the clone regardless
-of where you run it — the clone must stay in place. Build the image once, and
-`rails-box` works from any directory:
+`make_gemfile.rb` and the `Dockerfile` in the clone regardless of where you run
+it — the clone must stay in place. Build the image once, and `rails-box` works
+from any directory:
 
 ```sh
 rails-box build

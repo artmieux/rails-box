@@ -16,7 +16,7 @@ environment to run `rails` commands.
 |-------|---------|
 | `rails-box` | Single entry point. By default runs a Rails command in a container with the current directory mounted at `/usr/src`; the `build` subcommand builds the image (from `config.json`, tagged `rails-box` + `rails-box-<ruby>-<rails>`, or `rails-box-<name>` with `--gemfile`). |
 | `Dockerfile` | Builds from `ruby:<version>`; installs the minimal rails-only Gemfile, or (via the `app_gemfile` arg) a project's `Gemfile`. |
-| `make_gemfile.rb` | Generates the `Gemfile` (`gem 'rails'`, optionally version-pinned) from `config.json`. |
+| `make_gemfile.rb` | Generates the `Gemfile` (`gem 'rails'`, optionally version-pinned), from `RAILS_VERSION` env or `config.json`. |
 | `config.json` | Version pins: `RUBY_IMAGE_VERSION` (base image) and `RAILS_VERSION` (Rails gem). Empty = `latest`. |
 | `README.md` | User-facing docs. |
 | `test/` | Bats test suite (mocks the engine + `jq`). |
@@ -38,8 +38,9 @@ With `--gemfile`, build mode instead copies the project's `Gemfile`
 gems (the `app_gemfile` build arg), tagging the result `rails-box-<name>`. That
 "complete" image can run the project's `generate`/`db:migrate`/`console`.
 
-The script resolves its own location (following symlinks) so `config.json`,
-`make_gemfile.rb`, and the `Dockerfile` are found regardless of cwd.
+The script resolves its own location (following symlinks) so `make_gemfile.rb`
+and the `Dockerfile` are found regardless of cwd; `config.json` is looked up in
+the cwd first (see Configuration).
 
 ### Container engine selection
 
@@ -95,5 +96,6 @@ Bats tests in `test/` mock the container engine and `jq` (fakes in
 - On SELinux systems (Fedora/RHEL) with rootless podman, the `$(pwd)` bind
   mount may need a relabel suffix (e.g. `:Z`) — not required on macOS.
 - The `rails-box` script is meant to be symlinked into `$PATH`. It resolves
-  `config.json`, `make_gemfile.rb`, and the `Dockerfile` from its own directory
-  (not the cwd), so the clone must stay in place.
+  `make_gemfile.rb` and the `Dockerfile` from its own directory (not the cwd),
+  so the clone must stay in place. (`config.json` is looked up in the cwd
+  first, falling back to the clone.)
