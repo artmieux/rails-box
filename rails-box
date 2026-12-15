@@ -1,17 +1,17 @@
 #!/bin/bash
 set -euo pipefail
 
-default_image_tag="rails-docker"
+default_image_tag="rails-box"
 
 usage() {
   cat <<EOF
 Usage: $0 [-t ruby_v-rails_v] <rails_command> [rails_args...]
 
-Run a Rails command inside a Docker container with the current directory
+Run a Rails command inside a container with the current directory
 mounted as the working directory.
 
 Options:
-  -t TAG    Use image rails-docker-TAG instead of rails-docker (latest)
+  -t TAG    Use image rails-box-TAG instead of rails-box (latest)
   -h        Show this help message
 
 Examples:
@@ -19,7 +19,6 @@ Examples:
   $0 -t 3.0.0-7.0.0 new myapp
   $0 generate scaffold Post title:string body:text
 EOF
-  exit 0
 }
 
 image_tag="$default_image_tag"
@@ -27,14 +26,16 @@ image_tag="$default_image_tag"
 while getopts ":t:h" opt; do
   case $opt in
     t)
-      image_tag="rails-docker-$OPTARG"
+      image_tag="rails-box-$OPTARG"
       ;;
     h)
       usage
+      exit 0
       ;;
     \?)
       echo "Invalid option: -$OPTARG" >&2
-      usage
+      usage >&2
+      exit 1
       ;;
     :)
       echo "Option -$OPTARG requires an argument." >&2
@@ -46,17 +47,29 @@ shift $((OPTIND-1))
 
 if [ $# -eq 0 ]; then
   echo "Error: no rails command provided." >&2
-  usage
-fi
-
-if ! command -v docker &> /dev/null; then
-  echo "Error: Docker is not installed. Please install Docker before running this script." >&2
+  usage >&2
   exit 1
 fi
 
-if ! docker image inspect "$image_tag" &> /dev/null; then
-  echo "Error: Docker image '$image_tag' not found. Build it first with: ./build-image" >&2
+# Resolve the container engine: CONTAINER_ENGINE override, then podman, then docker.
+container_engine="${CONTAINER_ENGINE:-}"
+if [ -n "$container_engine" ]; then
+  if ! command -v "$container_engine" &> /dev/null; then
+    echo "Error: '$container_engine' (from CONTAINER_ENGINE) is not installed or not on PATH." >&2
+    exit 1
+  fi
+elif command -v podman &> /dev/null; then
+  container_engine="podman"
+elif command -v docker &> /dev/null; then
+  container_engine="docker"
+else
+  echo "Error: neither Podman nor Docker is installed. Install one (e.g. 'brew install podman')." >&2
   exit 1
 fi
 
-exec docker run --rm -it -v "$(pwd):/usr/src" "$image_tag" rails "$@"
+if ! "$container_engine" image inspect "$image_tag" &> /dev/null; then
+  echo "Error: image '$image_tag' not found in $container_engine. Build it first with: ./build-image" >&2
+  exit 1
+fi
+
+exec "$container_engine" run --rm -it -v "$(pwd):/usr/src" "$image_tag" rails "$@"

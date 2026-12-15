@@ -8,8 +8,19 @@ if ! command -v jq &> /dev/null; then
   exit 1
 fi
 
-if ! command -v docker &> /dev/null; then
-  echo "Error: Docker is not installed. Please install Docker Desktop." >&2
+# Resolve the container engine: CONTAINER_ENGINE override, then podman, then docker.
+container_engine="${CONTAINER_ENGINE:-}"
+if [ -n "$container_engine" ]; then
+  if ! command -v "$container_engine" &> /dev/null; then
+    echo "Error: '$container_engine' (from CONTAINER_ENGINE) is not installed or not on PATH." >&2
+    exit 1
+  fi
+elif command -v podman &> /dev/null; then
+  container_engine="podman"
+elif command -v docker &> /dev/null; then
+  container_engine="docker"
+else
+  echo "Error: neither Podman nor Docker is installed. Install one (e.g. 'brew install podman')." >&2
   exit 1
 fi
 
@@ -17,24 +28,23 @@ usage() {
   cat <<EOF
 Usage: $0 [-h] [-p PLATFORM]
 
-Build a Docker image with Ruby and Rails installed, as configured in
-$json_file. The image is tagged as both rails-docker (latest) and
-rails-docker-<ruby_v>-<rails_v>.
+Build a container image with Ruby and Rails installed, as configured in
+$json_file. The image is tagged as both rails-box (latest) and
+rails-box-<ruby_v>-<rails_v>.
 
 Options:
   -h          Show this help message
-  -p PLATFORM  Set Docker platform (e.g. linux/amd64, linux/arm64)
+  -p PLATFORM  Set target platform (e.g. linux/amd64, linux/arm64)
 EOF
-  exit 0
 }
 
 platform=""
 
 while getopts ":hp:" opt; do
   case $opt in
-    h) usage ;;
+    h) usage; exit 0 ;;
     p) platform="$OPTARG" ;;
-    \?) echo "Invalid option: -$OPTARG" >&2; usage ;;
+    \?) echo "Invalid option: -$OPTARG" >&2; usage >&2; exit 1 ;;
     :)  echo "Option -$OPTARG requires an argument." >&2; exit 1 ;;
   esac
 done
@@ -53,7 +63,7 @@ rails_version="${rails_version:-latest}"
 echo "Ruby image version: $ruby_version"
 echo "Rails version: $rails_version"
 
-docker build \
+"$container_engine" build \
   ${platform:+--platform "$platform"} \
-  -t rails-docker -t "rails-docker-$ruby_version-$rails_version" \
+  -t rails-box -t "rails-box-$ruby_version-$rails_version" \
   --build-arg "ruby_image_version=$ruby_version" .
