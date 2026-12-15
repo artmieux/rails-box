@@ -1,14 +1,46 @@
 #!/bin/bash
 set -euo pipefail
 
-default_image_tag="rails-box"
+# Resolve this script's real location (following symlinks) so its sibling files
+# — config.json, make_gemfile.rb, Dockerfile — are found regardless of the
+# working directory or how the script is invoked (rails-box, a build-image
+# symlink, or `rails-box build`).
+script_path="$0"
+while [ -L "$script_path" ]; do
+  d=$(cd -P "$(dirname "$script_path")" && pwd)
+  t=$(readlink "$script_path")
+  case "$t" in
+    /*) script_path="$t" ;;
+    *)  script_path="$d/$t" ;;
+  esac
+done
+script_dir=$(cd -P "$(dirname "$script_path")" && pwd)
 
-usage() {
+# Resolve the container engine: CONTAINER_ENGINE override, then podman, then docker.
+resolve_engine() {
+  container_engine="${CONTAINER_ENGINE:-}"
+  if [ -n "$container_engine" ]; then
+    if ! command -v "$container_engine" &> /dev/null; then
+      echo "Error: '$container_engine' (from CONTAINER_ENGINE) is not installed or not on PATH." >&2
+      exit 1
+    fi
+  elif command -v podman &> /dev/null; then
+    container_engine="podman"
+  elif command -v docker &> /dev/null; then
+    container_engine="docker"
+  else
+    echo "Error: neither Podman nor Docker is installed. Install one (e.g. 'brew install podman')." >&2
+    exit 1
+  fi
+}
+
+run_usage() {
   cat <<EOF
-Usage: $0 [-t ruby_v-rails_v] <rails_command> [rails_args...]
+Usage: $0 [-t TAG] <rails_command> [rails_args...]
+       $0 build [-p PLATFORM] [-g GEMFILE] [-n NAME]
 
-Run a Rails command inside a container with the current directory
-mounted as the working directory.
+Run a Rails command inside a container with the current directory mounted as
+the working directory. Use 'build' to build the image instead.
 
 Options:
   -t TAG    Use image rails-box-TAG instead of rails-box (latest)
@@ -21,55 +53,164 @@ Examples:
 EOF
 }
 
-image_tag="$default_image_tag"
+build_usage() {
+  local prog="$0"
+  [ "$(basename "$0")" != "build-image" ] && prog="$0 build"
+  cat <<EOF
+Usage: $prog [-p PLATFORM] [-g GEMFILE] [-n NAME]
 
-while getopts ":t:h" opt; do
-  case $opt in
-    t)
-      image_tag="rails-box-$OPTARG"
-      ;;
-    h)
-      usage
-      exit 0
-      ;;
-    \?)
-      echo "Invalid option: -$OPTARG" >&2
-      usage >&2
-      exit 1
-      ;;
-    :)
-      echo "Option -$OPTARG requires an argument." >&2
-      exit 1
-      ;;
-  esac
-done
-shift $((OPTIND-1))
+Build a container image with Ruby and Rails installed, as configured in
+config.json. The image is tagged as both rails-box (latest) and
+rails-box-<ruby_v>-<rails_v>.
 
-if [ $# -eq 0 ]; then
-  echo "Error: no rails command provided." >&2
-  usage >&2
-  exit 1
-fi
+With --gemfile, also install a project's Gemfile (a "complete" image that can
+run the project's generators, migrations, and console). The image is then
+tagged rails-box-<name> (name defaults to the Gemfile's directory).
 
-# Resolve the container engine: CONTAINER_ENGINE override, then podman, then docker.
-container_engine="${CONTAINER_ENGINE:-}"
-if [ -n "$container_engine" ]; then
-  if ! command -v "$container_engine" &> /dev/null; then
-    echo "Error: '$container_engine' (from CONTAINER_ENGINE) is not installed or not on PATH." >&2
+Options:
+  -h, --help              Show this help message
+  -p PLATFORM             Set target platform (e.g. linux/amd64, linux/arm64)
+  -g, --gemfile PATH      Path to a project Gemfile to bake into the image
+  -n, --name NAME         Tag name for the complete image (default: Gemfile's dir)
+EOF
+}
+
+do_run() {
+  local image_tag="rails-box"
+
+  while getopts ":t:h" opt; do
+    case $opt in
+      t) image_tag="rails-box-$OPTARG" ;;
+      h) run_usage; exit 0 ;;
+      \?) echo "Invalid option: -$OPTARG" >&2; run_usage >&2; exit 1 ;;
+      :)  echo "Option -$OPTARG requires an argument." >&2; exit 1 ;;
+    esac
+  done
+  shift $((OPTIND-1))
+
+  if [ $# -eq 0 ]; then
+    echo "Error: no rails command provided." >&2
+    run_usage >&2
     exit 1
   fi
-elif command -v podman &> /dev/null; then
-  container_engine="podman"
-elif command -v docker &> /dev/null; then
-  container_engine="docker"
+
+  resolve_engine
+
+  if ! "$container_engine" image inspect "$image_tag" &> /dev/null; then
+    echo "Error: image '$image_tag' not found in $container_engine. Build it first with: $0 build" >&2
+    exit 1
+  fi
+
+  exec "$container_engine" run --rm -it -v "$(pwd):/usr/src" "$image_tag" rails "$@"
+}
+
+do_build() {
+  local platform="" gemfile="" name=""
+  local json_file ruby_version rails_version gemfile_abs
+
+  while getopts ":hp:g:n:-:" opt; do
+    case $opt in
+      h) build_usage; exit 0 ;;
+      p) platform="$OPTARG" ;;
+      g) gemfile="$OPTARG" ;;
+      n) name="$OPTARG" ;;
+      -)
+        case "$OPTARG" in
+          help) build_usage; exit 0 ;;
+          gemfile=*) gemfile="${OPTARG#*=}" ;;
+          name=*)    name="${OPTARG#*=}" ;;
+          gemfile|name)
+            val="${!OPTIND:-}"
+            if [ -z "$val" ]; then
+              echo "Option --$OPTARG requires an argument." >&2
+              exit 1
+            fi
+            if [ "$OPTARG" = "gemfile" ]; then gemfile="$val"; else name="$val"; fi
+            OPTIND=$((OPTIND+1))
+            ;;
+          *) echo "Invalid option: --$OPTARG" >&2; build_usage >&2; exit 1 ;;
+        esac
+        ;;
+      \?) echo "Invalid option: -$OPTARG" >&2; build_usage >&2; exit 1 ;;
+      :)  echo "Option -$OPTARG requires an argument." >&2; exit 1 ;;
+    esac
+  done
+  shift $((OPTIND-1))
+
+  if [ $# -ne 0 ]; then
+    echo "Error: unexpected argument: $1" >&2
+    build_usage >&2
+    exit 1
+  fi
+
+  if [ -n "$name" ] && [ -z "$gemfile" ]; then
+    echo "Error: --name requires --gemfile." >&2
+    exit 1
+  fi
+
+  if ! command -v jq &> /dev/null; then
+    echo "Error: jq is not installed. Install it via: brew install jq" >&2
+    exit 1
+  fi
+
+  resolve_engine
+
+  json_file="$script_dir/config.json"
+  if [ ! -f "$json_file" ]; then
+    echo "Error: $json_file not found." >&2
+    exit 1
+  fi
+
+  ruby_version=$(jq -r '.RUBY_IMAGE_VERSION // ""' "$json_file")
+  rails_version=$(jq -r '.RAILS_VERSION // ""' "$json_file")
+  ruby_version="${ruby_version:-latest}"
+  rails_version="${rails_version:-latest}"
+
+  echo "Ruby image version: $ruby_version"
+  echo "Rails version: $rails_version"
+
+  # Assemble a minimal build context (temp dir) with exactly what the Dockerfile
+  # needs, so a project Gemfile can be baked in from outside the repo.
+  context_dir=$(mktemp -d)
+  trap 'rm -rf "$context_dir"' EXIT
+  cp "$json_file" "$script_dir/make_gemfile.rb" "$context_dir/"
+
+  local -a tags=(-t rails-box -t "rails-box-$ruby_version-$rails_version")
+  local -a build_args=(--build-arg "ruby_image_version=$ruby_version")
+
+  if [ -n "$gemfile" ]; then
+    gemfile_abs=$(cd "$(dirname "$gemfile")" && pwd)/$(basename "$gemfile")
+    if [ ! -f "$gemfile_abs" ]; then
+      echo "Error: Gemfile not found: $gemfile" >&2
+      exit 1
+    fi
+    if [ -z "$name" ]; then
+      name=$(basename "$(dirname "$gemfile_abs")")
+    fi
+    cp "$gemfile_abs" "$context_dir/Gemfile"
+    if [ -f "$gemfile_abs.lock" ]; then
+      cp "$gemfile_abs.lock" "$context_dir/Gemfile.lock"
+    fi
+    tags=(-t "rails-box-$name")
+    build_args+=(--build-arg "app_gemfile=true")
+    echo "Gemfile: $gemfile_abs"
+    echo "Complete image tag: rails-box-$name"
+  fi
+
+  "$container_engine" build \
+    ${platform:+--platform "$platform"} \
+    -f "$script_dir/Dockerfile" \
+    "${tags[@]}" \
+    "${build_args[@]}" \
+    "$context_dir"
+}
+
+# Dispatch: a `build-image` symlink, or `rails-box build`, → build; else run.
+if [ "$(basename "$0")" = "build-image" ]; then
+  do_build "$@"
+elif [ "${1:-}" = "build" ]; then
+  shift
+  do_build "$@"
 else
-  echo "Error: neither Podman nor Docker is installed. Install one (e.g. 'brew install podman')." >&2
-  exit 1
+  do_run "$@"
 fi
-
-if ! "$container_engine" image inspect "$image_tag" &> /dev/null; then
-  echo "Error: image '$image_tag' not found in $container_engine. Build it first with: ./build-image" >&2
-  exit 1
-fi
-
-exec "$container_engine" run --rm -it -v "$(pwd):/usr/src" "$image_tag" rails "$@"

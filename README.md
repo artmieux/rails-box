@@ -55,10 +55,11 @@ git clone git@github.com:artmieux/rails-box.git
 cd rails-box
 ```
 
-Ensure the scripts are executable:
+Ensure the script is executable (`build-image` is a symlink to `rails-box`, so
+it needs no separate `chmod`):
 
 ```sh
-chmod +x build-image rails-box
+chmod +x rails-box
 ```
 
 ## Specifying versions
@@ -82,10 +83,14 @@ Edit `config.json` to pin versions. Empty values default to `latest`.
 ## Building the image
 
 ```sh
-./build-image [-h] [-p PLATFORM] [-g GEMFILE] [-n NAME]
+rails-box build [-p PLATFORM] [-g GEMFILE] [-n NAME]
 ```
 
-This builds a Ruby image with Rails installed. The image is tagged as both `rails-box` (convenience alias for the latest build) and `rails-box-<ruby_v>-<rails_v>` (versioned, so multiple configurations can coexist).
+`build-image` is a symlink to `rails-box`, so `build-image …` is shorthand for
+`rails-box build …`. Both build a Ruby image with Rails installed, tagged as
+`rails-box` (convenience alias for the latest build) and
+`rails-box-<ruby_v>-<rails_v>` (versioned, so multiple configurations can
+coexist).
 
 Use `-p` to set the target platform (e.g. `linux/amd64` for Apple Silicon Macs to avoid native gem compilation issues). Pass `-h` to see usage details.
 
@@ -99,7 +104,7 @@ To build a project-specific image that can run `generate`, `db:migrate`,
 `console`, and the rest, point `--gemfile` at the project's `Gemfile`:
 
 ```sh
-./build-image --gemfile path/to/myapp/Gemfile --name myapp
+rails-box build --gemfile path/to/myapp/Gemfile --name myapp
 ```
 
 This installs the project's gems and tags the image `rails-box-myapp`.
@@ -112,15 +117,19 @@ rails-box -t myapp generate scaffold Post title:string body:text
 rails-box -t myapp db:migrate
 ```
 
-## Installing the rails-box script
+## Installing
 
-Copy the `rails-box` script into a directory on your `$PATH` so it can be used from any directory:
+Symlink `rails-box` (and optionally `build-image`) into a directory on your
+`$PATH` so either name can be used from any directory:
 
 ```sh
-sudo cp rails-box /usr/local/bin
+sudo ln -s "$PWD/rails-box" /usr/local/bin/rails-box
+sudo ln -s "$PWD/rails-box" /usr/local/bin/build-image
 ```
 
-This only needs to be repeated if the script itself is updated.
+The scripts resolve their own location, so `config.json`, `make_gemfile.rb`,
+and the `Dockerfile` are found regardless of where you run them from. This only
+needs to be repeated if the script itself is updated.
 
 ## Creating a new Rails app
 
@@ -130,7 +139,7 @@ cd myproject
 bundle install
 ```
 
-Use `-t` to select a specific versioned image (matching the tag suffix from `build-image`). The `rails-box-` prefix is added automatically.
+Use `-t` to select a specific versioned image (matching the tag suffix from `rails-box build`). The `rails-box-` prefix is added automatically.
 
 > The `--skip-bundle` option is recommended to avoid compilation issues when compiling from a container on certain platforms. Running `bundle install` locally on the project folder avoids these issues.
 

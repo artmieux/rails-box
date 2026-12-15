@@ -10,16 +10,18 @@ it works, and its conventions.
 
 ## Key facts
 
-- **Language:** Bash (two entry scripts) + a small Ruby helper (`make_gemfile.rb`).
+- **Language:** Bash (one entry script) + a small Ruby helper (`make_gemfile.rb`).
 - **Purpose:** run any Rails command via a single container image, without a
   local Ruby/Rails install.
-- **Container engines:** scripts must work with both `podman` and `docker`
-  (podman preferred when both are present). The shared engine-detection block
-  is duplicated in `build-image` and `rails-box` — keep them in sync.
+- **Container engines:** works with both `podman` and `docker` (podman
+  preferred when both are present), selected by the single `resolve_engine`
+  function.
 - **Entry points:**
-  - `build-image` — builds and tags the image; `--gemfile PATH` bakes a
-    project's gems into a `rails-box-<name>` image.
-  - `rails-box` — runs a Rails command in a container with `$(pwd)` mounted.
+  - `rails-box` — single script. Runs a Rails command by default, or builds the
+    image via the `build` subcommand (also reachable through the `build-image`
+    symlink). `--gemfile PATH` bakes a project's gems into a `rails-box-<name>`
+    image. Resolves `config.json`/`make_gemfile.rb`/`Dockerfile` from its own
+    directory (following symlinks), not the cwd.
   - `make_gemfile.rb` — generates the `Gemfile` from `config.json` (runs inside
     the image).
 - **Config:** `config.json` pins `RUBY_IMAGE_VERSION`, `RUBY_VERSION`,
@@ -35,5 +37,5 @@ it works, and its conventions.
   `brew install jq`").
 - `README.md` is user-facing documentation — keep it in sync with any
   behavior change.
-- Scripts are executable standalone files (may be copied to `$PATH`), so do not
+- `rails-box` is a single executable (may be symlinked to `$PATH`); it must not
   rely on sourcing a sibling file for core logic.

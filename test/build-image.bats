@@ -10,9 +10,20 @@ teardown() {
   engine_teardown
 }
 
-@test "prints usage and exits 0 with -h" {
-  fake_path jq podman
+@test "prints build usage with -h (build-image symlink)" {
   run "$BUILD_IMAGE" -h
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Usage: $BUILD_IMAGE"* ]]
+}
+
+@test "prints build usage via 'rails-box build -h'" {
+  run "$RAILS_BOX" build -h
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Usage: $RAILS_BOX build"* ]]
+}
+
+@test "prints build usage with --help" {
+  run "$BUILD_IMAGE" --help
   [ "$status" -eq 0 ]
   [[ "$output" == *"Usage: $BUILD_IMAGE"* ]]
 }
@@ -33,8 +44,6 @@ teardown() {
 
 @test "prefers podman when both engines are present" {
   fake_path jq podman docker
-  cd "$(mktemp -d)"
-  cp "$REPO_ROOT/config.json" config.json
   run "$BUILD_IMAGE"
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == podman\ build* ]]
@@ -42,8 +51,6 @@ teardown() {
 
 @test "falls back to docker when podman is absent" {
   fake_path jq docker
-  cd "$(mktemp -d)"
-  cp "$REPO_ROOT/config.json" config.json
   run "$BUILD_IMAGE"
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == docker\ build* ]]
@@ -51,8 +58,6 @@ teardown() {
 
 @test "honors CONTAINER_ENGINE override" {
   fake_path jq docker
-  cd "$(mktemp -d)"
-  cp "$REPO_ROOT/config.json" config.json
   export CONTAINER_ENGINE=docker
   run "$BUILD_IMAGE"
   [ "$status" -eq 0 ]
@@ -70,8 +75,6 @@ teardown() {
 
 @test "builds with latest defaults when config values are empty" {
   fake_path jq podman
-  cd "$(mktemp -d)"
-  cp "$REPO_ROOT/config.json" config.json
   run "$BUILD_IMAGE"
   [ "$status" -eq 0 ]
   local log_line
@@ -82,14 +85,15 @@ teardown() {
 
 @test "passes version pins from config to the build" {
   fake_path jq podman
-  cd "$(mktemp -d)"
-  cat > config.json <<'JSON'
+  local repo
+  repo="$(fake_repo)"
+  cat > "$repo/config.json" <<'JSON'
 {
   "RUBY_IMAGE_VERSION": "3.0.0",
   "RAILS_VERSION": "7.0.0"
 }
 JSON
-  run "$BUILD_IMAGE"
+  run "$repo/rails-box" build
   [ "$status" -eq 0 ]
   local log_line
   log_line="$(head -n1 "$ENGINE_LOG")"
@@ -99,8 +103,6 @@ JSON
 
 @test "passes the -p platform flag to the build" {
   fake_path jq podman
-  cd "$(mktemp -d)"
-  cp "$REPO_ROOT/config.json" config.json
   run "$BUILD_IMAGE" -p linux/amd64
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == *"--platform linux/amd64"* ]]
@@ -109,7 +111,6 @@ JSON
 @test "builds a complete image from --gemfile" {
   fake_path jq podman
   cd "$(mktemp -d)"
-  cp "$REPO_ROOT/config.json" config.json
   mkdir -p myapp
   echo "source 'https://rubygems.org'" > myapp/Gemfile
   run "$BUILD_IMAGE" --gemfile myapp/Gemfile
@@ -126,7 +127,6 @@ JSON
 @test "honors --name for the complete image tag" {
   fake_path jq podman
   cd "$(mktemp -d)"
-  cp "$REPO_ROOT/config.json" config.json
   mkdir -p myapp
   echo "source 'https://rubygems.org'" > myapp/Gemfile
   run "$BUILD_IMAGE" --gemfile myapp/Gemfile --name custom
@@ -137,7 +137,6 @@ JSON
 @test "accepts --gemfile=PATH" {
   fake_path jq podman
   cd "$(mktemp -d)"
-  cp "$REPO_ROOT/config.json" config.json
   mkdir -p myapp
   echo "source 'https://rubygems.org'" > myapp/Gemfile
   run "$BUILD_IMAGE" --gemfile=myapp/Gemfile
@@ -147,8 +146,6 @@ JSON
 
 @test "errors when --gemfile points to a missing file" {
   fake_path jq podman
-  cd "$(mktemp -d)"
-  cp "$REPO_ROOT/config.json" config.json
   run "$BUILD_IMAGE" --gemfile nope/Gemfile
   [ "$status" -eq 1 ]
   [[ "$output" == *"Gemfile not found"* ]]
@@ -161,13 +158,6 @@ JSON
   [[ "$output" == *"--name requires --gemfile"* ]]
 }
 
-@test "prints usage with --help" {
-  fake_path jq podman
-  run "$BUILD_IMAGE" --help
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"Usage: $BUILD_IMAGE"* ]]
-}
-
 @test "errors when --gemfile is missing its argument" {
   fake_path jq podman
   run "$BUILD_IMAGE" --gemfile
@@ -177,8 +167,10 @@ JSON
 
 @test "errors when config.json is missing" {
   fake_path jq podman
-  cd "$(mktemp -d)"
-  run "$BUILD_IMAGE"
+  local repo
+  repo="$(fake_repo)"
+  rm "$repo/config.json"
+  run "$repo/rails-box" build
   [ "$status" -eq 1 ]
   [[ "$output" == *"config.json not found"* ]]
 }
@@ -195,4 +187,11 @@ JSON
   run "$BUILD_IMAGE" -p
   [ "$status" -eq 1 ]
   [[ "$output" == *"requires an argument"* ]]
+}
+
+@test "rails-box build dispatches to build mode" {
+  fake_path jq podman
+  run "$RAILS_BOX" build
+  [ "$status" -eq 0 ]
+  [[ "$(head -n1 "$ENGINE_LOG")" == podman\ build* ]]
 }
