@@ -9,13 +9,16 @@ WORKDIR /usr/src
 # generators, migrations, and console.
 ARG app_gemfile=false
 
+# Resolved Rails version (after CLI overrides); empty = unpinned/latest.
+ARG rails_version=
+
 COPY . ./
 
 RUN bundle config set --global no_document true \
     && if [ "$app_gemfile" = "true" ]; then \
          bundle install; \
        else \
-         ruby make_gemfile.rb && bundle install; \
+         RAILS_VERSION="$rails_version" ruby make_gemfile.rb && bundle install; \
        fi
 
 CMD ["rails", "-v"]

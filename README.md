@@ -3,20 +3,16 @@
 Run any Rails command without installing Ruby or Rails locally — generators, migrations, console, and more.
 
 ```sh
-# Bootstrap a new Rails project (most common)
+# Bootstrap a new Rails project
 rails-box new myapp --skip-bundle
 
-# Generate a scaffold
-rails-box generate scaffold Post title:string body:text
-
-# Run migrations
-rails-box db:migrate
-
-# Open a Rails console
-rails-box console
+# Drive a project with a complete image (see "Complete image" below)
+rails-box -t myapp generate scaffold Post title:string body:text
+rails-box -t myapp db:migrate
+rails-box -t myapp console
 ```
 
-Use a single container image — no need to install Ruby, rbenv, or match gem versions on your machine.
+Use a container image — no need to install Ruby, rbenv, or match gem versions on your machine.
 
 ## Motivation
 
@@ -38,7 +34,7 @@ is a GUI app whose CLI is on `$PATH` by default.
 
 ### Choosing the container engine
 
-The scripts auto-detect the engine in this order:
+The script auto-detects the engine in this order:
 
 1. the `CONTAINER_ENGINE` environment variable, if set (`podman` or `docker`);
 2. `podman`, if installed;
@@ -73,22 +69,31 @@ rails-box build
 
 ## Specifying versions
 
-Edit `config.json` to pin versions. Empty values default to `latest`.
+Versions are read from `config.json`, which the script looks for in the current
+directory first, falling back to the one in the repository. Empty values
+default to `latest`.
 
 ```json
 {
-  "RUBY_IMAGE_VERSION":   "3.0.0",
-  "RAILS_VERSION":        "7.0.0"
+  "RUBY_IMAGE_VERSION":   "4.0.10",
+  "RAILS_VERSION":        "8.1.4.1"
 }
 ```
 
 - **`RUBY_IMAGE_VERSION`** — which `ruby:x.y.z` base image the container engine pulls.
 - **`RAILS_VERSION`** — the Rails gem version installed in the image.
 
+Override without editing the file:
+
+```sh
+rails-box build --ruby_version 3.4.0 --rails_version 8.0.0   # per-value override
+rails-box build --config path/to/config.json                 # use another file
+```
+
 ## Building the image
 
 ```sh
-rails-box build [-p PLATFORM] [-g GEMFILE] [-n NAME]
+rails-box build [-p PLATFORM] [-g GEMFILE] [-n NAME] [--config PATH] [--ruby_version V] [--rails_version V]
 ```
 
 This builds a Ruby image with Rails installed, tagged as `rails-box`
@@ -123,12 +128,12 @@ rails-box -t myapp db:migrate
 ## Creating a new Rails app
 
 ```sh
-rails-box [-t ruby_v-rails_v] [-h] new myproject --skip-bundle
+rails-box [-t TAG] [-h] new myproject --skip-bundle
 cd myproject
 bundle install
 ```
 
-Use `-t` to select a specific versioned image (matching the tag suffix from `rails-box build`). The `rails-box-` prefix is added automatically.
+Use `-t` to select a specific tagged image (a versioned build or a complete image); the `rails-box-` prefix is added automatically.
 
 > The `--skip-bundle` option is recommended to avoid compilation issues when compiling from a container on certain platforms. Running `bundle install` locally on the project folder avoids these issues.
 
@@ -137,10 +142,10 @@ Use `-t` to select a specific versioned image (matching the tag suffix from `rai
 Any Rails command can be invoked, not just `new`:
 
 ```sh
-rails-box [-t ruby_v-rails_v] rails_command [rails_command_parameters]
+rails-box [-t TAG] rails_command [rails_command_parameters]
 ```
 
-This runs the command inside the latest image (or the versioned image if `-t` is used), passing all arguments through to `rails`.
+This runs the command inside the latest image (or the tagged image selected by `-t`), passing all arguments through to `rails`.
 
 > Commands that act on an existing project (`generate`, `db:migrate`, `console`,
 > …) need the project's gems, which the thin image doesn't include. Build a

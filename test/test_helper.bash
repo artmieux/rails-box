@@ -40,16 +40,3 @@ require_ruby() {
     skip "ruby is not installed"
   fi
 }
-
-# Create a throwaway "repo" — a copy of rails-box plus its sibling files — so a
-# test can control config.json. Echoes the directory. The script is copied (not
-# symlinked) so its script_dir resolution points at the fake repo.
-fake_repo() {
-  local dir
-  dir="$(mktemp -d)"
-  cp -p "$REPO_ROOT/rails-box" "$dir/rails-box"
-  cp "$REPO_ROOT/make_gemfile.rb" "$dir/make_gemfile.rb"
-  cp "$REPO_ROOT/Dockerfile" "$dir/Dockerfile"
-  cp "$REPO_ROOT/config.json" "$dir/config.json"
-  echo "$dir"
-}

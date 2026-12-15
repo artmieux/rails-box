@@ -55,11 +55,13 @@ EOF
 build_usage() {
   local prog="$0 build"
   cat <<EOF
-Usage: $prog [-p PLATFORM] [-g GEMFILE] [-n NAME]
+Usage: $prog [-p PLATFORM] [-g GEMFILE] [-n NAME] [--config PATH]
+             [--ruby_version VERSION] [--rails_version VERSION]
 
-Build a container image with Ruby and Rails installed, as configured in
-config.json. The image is tagged as both rails-box (latest) and
-rails-box-<ruby_v>-<rails_v>.
+Build a container image with Ruby and Rails installed. Versions come from
+config.json, found in the current directory or (as a fallback) next to the
+script; use --config or --ruby_version/--rails_version to override. The image
+is tagged as both rails-box (latest) and rails-box-<ruby_v>-<rails_v>.
 
 With --gemfile, also install a project's Gemfile (a "complete" image that can
 run the project's generators, migrations, and console). The image is then
@@ -70,6 +72,9 @@ Options:
   -p PLATFORM             Set target platform (e.g. linux/amd64, linux/arm64)
   -g, --gemfile PATH      Path to a project Gemfile to bake into the image
   -n, --name NAME         Tag name for the complete image (default: Gemfile's dir)
+  --config PATH           Read versions from this config file instead
+  --ruby_version VERSION  Base Ruby version (overrides config)
+  --rails_version VERSION Rails gem version (overrides config)
 EOF
 }
 
@@ -103,8 +108,8 @@ do_run() {
 }
 
 do_build() {
-  local platform="" gemfile="" name=""
-  local json_file ruby_version rails_version gemfile_abs
+  local platform="" gemfile="" name="" config_opt="" ruby_version_opt="" rails_version_opt=""
+  local json_file ruby_version rails_version gemfile_abs key val
 
   while getopts ":hp:g:n:-:" opt; do
     case $opt in
@@ -113,20 +118,27 @@ do_build() {
       g) gemfile="$OPTARG" ;;
       n) name="$OPTARG" ;;
       -)
-        case "$OPTARG" in
-          help) build_usage; exit 0 ;;
-          gemfile=*) gemfile="${OPTARG#*=}" ;;
-          name=*)    name="${OPTARG#*=}" ;;
-          gemfile|name)
-            val="${!OPTIND:-}"
-            if [ -z "$val" ]; then
-              echo "Option --$OPTARG requires an argument." >&2
-              exit 1
-            fi
-            if [ "$OPTARG" = "gemfile" ]; then gemfile="$val"; else name="$val"; fi
-            OPTIND=$((OPTIND+1))
-            ;;
-          *) echo "Invalid option: --$OPTARG" >&2; build_usage >&2; exit 1 ;;
+        if [ "$OPTARG" = "help" ]; then
+          build_usage; exit 0
+        fi
+        key="${OPTARG%%=*}"
+        if [ "$OPTARG" = "$key" ]; then
+          val="${!OPTIND:-}"
+          if [ -z "$val" ]; then
+            echo "Option --$key requires an argument." >&2
+            exit 1
+          fi
+          OPTIND=$((OPTIND+1))
+        else
+          val="${OPTARG#*=}"
+        fi
+        case "$key" in
+          gemfile) gemfile="$val" ;;
+          name) name="$val" ;;
+          config) config_opt="$val" ;;
+          ruby_version) ruby_version_opt="$val" ;;
+          rails_version) rails_version_opt="$val" ;;
+          *) echo "Invalid option: --$key" >&2; build_usage >&2; exit 1 ;;
         esac
         ;;
       \?) echo "Invalid option: -$OPTARG" >&2; build_usage >&2; exit 1 ;;
@@ -153,28 +165,40 @@ do_build() {
 
   resolve_engine
 
-  json_file="$script_dir/config.json"
+  # Resolve the config file: --config, then ./config.json, then the repo default.
+  if [ -n "$config_opt" ]; then
+    json_file="$config_opt"
+  elif [ -f "config.json" ]; then
+    json_file="config.json"
+  else
+    json_file="$script_dir/config.json"
+  fi
+
   if [ ! -f "$json_file" ]; then
-    echo "Error: $json_file not found." >&2
+    echo "Error: config file not found: $json_file" >&2
     exit 1
   fi
 
   ruby_version=$(jq -r '.RUBY_IMAGE_VERSION // ""' "$json_file")
   rails_version=$(jq -r '.RAILS_VERSION // ""' "$json_file")
-  ruby_version="${ruby_version:-latest}"
-  rails_version="${rails_version:-latest}"
 
-  echo "Ruby image version: $ruby_version"
-  echo "Rails version: $rails_version"
+  # Command-line overrides take precedence over the config file.
+  [ -n "$ruby_version_opt" ] && ruby_version="$ruby_version_opt"
+  [ -n "$rails_version_opt" ] && rails_version="$rails_version_opt"
+
+  echo "Config: $json_file"
+  echo "Ruby image version: ${ruby_version:-latest}"
+  echo "Rails version: ${rails_version:-latest}"
 
   # Assemble a minimal build context (temp dir) with exactly what the Dockerfile
   # needs, so a project Gemfile can be baked in from outside the repo.
   context_dir=$(mktemp -d)
   trap 'rm -rf "$context_dir"' EXIT
-  cp "$json_file" "$script_dir/make_gemfile.rb" "$context_dir/"
+  cp "$json_file" "$context_dir/config.json"
+  cp "$script_dir/make_gemfile.rb" "$context_dir/make_gemfile.rb"
 
-  local -a tags=(-t rails-box -t "rails-box-$ruby_version-$rails_version")
-  local -a build_args=(--build-arg "ruby_image_version=$ruby_version")
+  local -a tags=(-t rails-box -t "rails-box-${ruby_version:-latest}-${rails_version:-latest}")
+  local -a build_args=(--build-arg "ruby_image_version=${ruby_version:-latest}" --build-arg "rails_version=$rails_version")
 
   if [ -n "$gemfile" ]; then
     gemfile_abs=$(cd "$(dirname "$gemfile")" && pwd)/$(basename "$gemfile")

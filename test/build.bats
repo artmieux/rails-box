@@ -16,12 +16,6 @@ teardown() {
   [[ "$output" == *"Usage: $RAILS_BOX build"* ]]
 }
 
-@test "prints build usage via 'rails-box build -h'" {
-  run "$RAILS_BOX" build -h
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"Usage: $RAILS_BOX build"* ]]
-}
-
 @test "prints build usage with --help" {
   run "$RAILS_BOX" build --help
   [ "$status" -eq 0 ]
@@ -44,6 +38,7 @@ teardown() {
 
 @test "prefers podman when both engines are present" {
   fake_path jq podman docker
+  cd "$(mktemp -d)"
   run "$RAILS_BOX" build
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == podman\ build* ]]
@@ -51,6 +46,7 @@ teardown() {
 
 @test "falls back to docker when podman is absent" {
   fake_path jq docker
+  cd "$(mktemp -d)"
   run "$RAILS_BOX" build
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == docker\ build* ]]
@@ -58,6 +54,7 @@ teardown() {
 
 @test "honors CONTAINER_ENGINE override" {
   fake_path jq docker
+  cd "$(mktemp -d)"
   export CONTAINER_ENGINE=docker
   run "$RAILS_BOX" build
   [ "$status" -eq 0 ]
@@ -73,36 +70,93 @@ teardown() {
   [[ "$output" == *"not installed"* ]]
 }
 
-@test "builds with latest defaults when config values are empty" {
+@test "builds with the repo default config" {
   fake_path jq podman
+  cd "$(mktemp -d)"
   run "$RAILS_BOX" build
   [ "$status" -eq 0 ]
   local log_line
   log_line="$(head -n1 "$ENGINE_LOG")"
-  [[ "$log_line" == *"-t rails-box -t rails-box-latest-latest"* ]]
-  [[ "$log_line" == *"--build-arg ruby_image_version=latest"* ]]
+  [[ "$log_line" == *"-t rails-box -t rails-box-4.0.10-8.1.4.1"* ]]
+  [[ "$log_line" == *"--build-arg ruby_image_version=4.0.10"* ]]
+  [[ "$log_line" == *"--build-arg rails_version=8.1.4.1"* ]]
 }
 
-@test "passes version pins from config to the build" {
+@test "uses a config.json in the current directory" {
   fake_path jq podman
-  local repo
-  repo="$(fake_repo)"
-  cat > "$repo/config.json" <<'JSON'
+  cd "$(mktemp -d)"
+  cat > config.json <<'JSON'
 {
   "RUBY_IMAGE_VERSION": "3.0.0",
   "RAILS_VERSION": "7.0.0"
 }
 JSON
-  run "$repo/rails-box" build
+  run "$RAILS_BOX" build
   [ "$status" -eq 0 ]
-  local log_line
-  log_line="$(head -n1 "$ENGINE_LOG")"
-  [[ "$log_line" == *"-t rails-box-3.0.0-7.0.0"* ]]
-  [[ "$log_line" == *"--build-arg ruby_image_version=3.0.0"* ]]
+  [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-3.0.0-7.0.0"* ]]
+}
+
+@test "reads a config file via --config" {
+  fake_path jq podman
+  cd "$(mktemp -d)"
+  cat > myconf.json <<'JSON'
+{
+  "RUBY_IMAGE_VERSION": "3.1.0",
+  "RAILS_VERSION": "7.1.0"
+}
+JSON
+  run "$RAILS_BOX" build --config myconf.json
+  [ "$status" -eq 0 ]
+  [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-3.1.0-7.1.0"* ]]
+}
+
+@test "--ruby_version and --rails_version override the config" {
+  fake_path jq podman
+  cd "$(mktemp -d)"
+  run "$RAILS_BOX" build --ruby_version 3.2.0 --rails_version 7.1.0
+  [ "$status" -eq 0 ]
+  [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-3.2.0-7.1.0"* ]]
+}
+
+@test "a CLI flag overrides the config file value" {
+  fake_path jq podman
+  cd "$(mktemp -d)"
+  cat > config.json <<'JSON'
+{
+  "RUBY_IMAGE_VERSION": "3.0.0",
+  "RAILS_VERSION": "7.0.0"
+}
+JSON
+  run "$RAILS_BOX" build --ruby_version 3.3.0
+  [ "$status" -eq 0 ]
+  [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-3.3.0-7.0.0"* ]]
+}
+
+@test "empty config values default to latest" {
+  fake_path jq podman
+  cd "$(mktemp -d)"
+  cat > config.json <<'JSON'
+{
+  "RUBY_IMAGE_VERSION": "",
+  "RAILS_VERSION": ""
+}
+JSON
+  run "$RAILS_BOX" build
+  [ "$status" -eq 0 ]
+  [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-latest-latest"* ]]
+  [[ "$(head -n1 "$ENGINE_LOG")" == *"--build-arg ruby_image_version=latest"* ]]
+}
+
+@test "errors when the config file is not found" {
+  fake_path jq podman
+  run "$RAILS_BOX" build --config /nonexistent/config.json
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"config file not found"* ]]
 }
 
 @test "passes the -p platform flag to the build" {
   fake_path jq podman
+  cd "$(mktemp -d)"
   run "$RAILS_BOX" build -p linux/amd64
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == *"--platform linux/amd64"* ]]
@@ -119,9 +173,8 @@ JSON
   log_line="$(head -n1 "$ENGINE_LOG")"
   [[ "$log_line" == *"-t rails-box-myapp"* ]]
   [[ "$log_line" == *"--build-arg app_gemfile=true"* ]]
-  [[ "$log_line" == *"--build-arg ruby_image_version=latest"* ]]
-  [[ "$log_line" != *"-t rails-box-latest-latest"* ]]
   [[ "$log_line" != *"-t rails-box -t"* ]]
+  [[ "$log_line" != *"-t rails-box-4.0.10-8.1.4.1"* ]]
 }
 
 @test "honors --name for the complete image tag" {
@@ -165,14 +218,11 @@ JSON
   [[ "$output" == *"requires an argument"* ]]
 }
 
-@test "errors when config.json is missing" {
+@test "errors when --config is missing its argument" {
   fake_path jq podman
-  local repo
-  repo="$(fake_repo)"
-  rm "$repo/config.json"
-  run "$repo/rails-box" build
+  run "$RAILS_BOX" build --config
   [ "$status" -eq 1 ]
-  [[ "$output" == *"config.json not found"* ]]
+  [[ "$output" == *"requires an argument"* ]]
 }
 
 @test "errors on an invalid option" {
@@ -187,11 +237,4 @@ JSON
   run "$RAILS_BOX" build -p
   [ "$status" -eq 1 ]
   [[ "$output" == *"requires an argument"* ]]
-}
-
-@test "rails-box build dispatches to build mode" {
-  fake_path jq podman
-  run "$RAILS_BOX" build
-  [ "$status" -eq 0 ]
-  [[ "$(head -n1 "$ENGINE_LOG")" == podman\ build* ]]
 }

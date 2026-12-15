@@ -1,7 +1,7 @@
 # Rails Box
 
 Run any Rails command without installing Ruby or Rails locally — generators,
-migrations, console, and more — via a single container image.
+migrations, console, and more — via a container image.
 
 ## What it is
 
@@ -16,7 +16,7 @@ environment to run `rails` commands.
 |-------|---------|
 | `rails-box` | Single entry point. By default runs a Rails command in a container with the current directory mounted at `/usr/src`; the `build` subcommand builds the image (from `config.json`, tagged `rails-box` + `rails-box-<ruby>-<rails>`, or `rails-box-<name>` with `--gemfile`). |
 | `Dockerfile` | Builds from `ruby:<version>`; installs the minimal rails-only Gemfile, or (via the `app_gemfile` arg) a project's `Gemfile`. |
-| `make_gemfile.rb` | Generates the `Gemfile` (source, optional `ruby` constraint, `gem 'rails'` with optional version) from `config.json`. |
+| `make_gemfile.rb` | Generates the `Gemfile` (`gem 'rails'`, optionally version-pinned) from `config.json`. |
 | `config.json` | Version pins: `RUBY_IMAGE_VERSION` (base image) and `RAILS_VERSION` (Rails gem). Empty = `latest`. |
 | `README.md` | User-facing docs. |
 | `test/` | Bats test suite (mocks the engine + `jq`). |
@@ -55,13 +55,17 @@ If neither is found, it errors with an install hint.
 
 ```json
 {
-  "RUBY_IMAGE_VERSION": "3.0.0",
-  "RAILS_VERSION":      "7.0.0"
+  "RUBY_IMAGE_VERSION": "4.0.10",
+  "RAILS_VERSION":      "8.1.4.1"
 }
 ```
 
 - `RUBY_IMAGE_VERSION` — base `ruby:x.y.z` image to pull.
 - `RAILS_VERSION` — Rails gem version installed in the image.
+
+The script reads `config.json` from the current directory, falling back to the
+one in the repository. `--config PATH` selects another file, and
+`--ruby_version` / `--rails_version` override individual values.
 
 ## Common commands
 
@@ -90,6 +94,6 @@ Bats tests in `test/` mock the container engine and `jq` (fakes in
   issues; run `bundle install` locally afterward.
 - On SELinux systems (Fedora/RHEL) with rootless podman, the `$(pwd)` bind
   mount may need a relabel suffix (e.g. `:Z`) — not required on macOS.
-- The `rails-box` script is meant to be copied to `$PATH`
-  (`sudo cp rails-box /usr/local/bin`), so it must not depend on sibling
-  files for core logic.
+- The `rails-box` script is meant to be symlinked into `$PATH`. It resolves
+  `config.json`, `make_gemfile.rb`, and the `Dockerfile` from its own directory
+  (not the cwd), so the clone must stay in place.

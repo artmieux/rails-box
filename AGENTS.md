@@ -11,8 +11,8 @@ it works, and its conventions.
 ## Key facts
 
 - **Language:** Bash (one entry script) + a small Ruby helper (`make_gemfile.rb`).
-- **Purpose:** run any Rails command via a single container image, without a
-  local Ruby/Rails install.
+- **Purpose:** run any Rails command via a container image, without a local
+  Ruby/Rails install.
 - **Container engines:** works with both `podman` and `docker` (podman
   preferred when both are present), selected by the single `resolve_engine`
   function.
@@ -25,7 +25,9 @@ it works, and its conventions.
   - `make_gemfile.rb` — generates the `Gemfile` from `config.json` (runs inside
     the image).
 - **Config:** `config.json` pins `RUBY_IMAGE_VERSION` (base image) and
-  `RAILS_VERSION` (Rails gem). Empty values default to `latest`.
+  `RAILS_VERSION` (Rails gem). Read from cwd first, then the repo; overridable
+  via `--config`, `--ruby_version`, `--rails_version`. Empty values default to
+  `latest`.
 - **Tests:** Bats suite in `test/` (`bats test/`). It mocks the container
   engine and `jq` via fakes in `test/bin/`, so no Docker/Podman is needed.
 

@@ -27,6 +27,16 @@ setup() {
   [ "$status" -eq 0 ]
 }
 
+@test "RAILS_VERSION env var overrides the config value" {
+  require_ruby
+  echo '{"RAILS_VERSION":"7.0.0"}' > config.json
+  export RAILS_VERSION=8.0.0
+  run ruby "$MAKE_GEMFILE"
+  [ "$status" -eq 0 ]
+  run grep -q "gem 'rails', '8.0.0'" Gemfile
+  [ "$status" -eq 0 ]
+}
+
 @test "errors when config.json is missing" {
   require_ruby
   run ruby "$MAKE_GEMFILE"

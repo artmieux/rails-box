@@ -8,7 +8,9 @@ rescue JSON::ParserError => e
   abort "Error: invalid JSON in config.json: #{e.message}"
 end
 
-rails_version = config['RAILS_VERSION'] || ''
+# RAILS_VERSION env var (set by the build after applying CLI overrides)
+# takes precedence over config.json.
+rails_version = ENV['RAILS_VERSION'] || config['RAILS_VERSION'] || ''
 
 gemfile_content = "source 'https://rubygems.org'\n\n"
 
