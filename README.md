@@ -84,20 +84,20 @@ CONTAINER_ENGINE=docker rails-box new myapp --skip-bundle
 ## Specifying versions
 
 Versions are read from `config.json`, which the script looks for in the current
-directory first, falling back to the one in the repository. Empty values
-default to `latest`.
+directory first, falling back to the one in the repository. Empty values default
+to `latest` — a fresh checkout just uses the newest Ruby and Rails:
 
 ```json
 {
-  "RUBY_IMAGE_VERSION":   "4.0.10",
-  "RAILS_VERSION":        "8.1.4.1"
+  "RUBY_IMAGE_VERSION":   "",
+  "RAILS_VERSION":        ""
 }
 ```
 
 - **`RUBY_IMAGE_VERSION`** — which `ruby:x.y.z` base image the container engine pulls.
 - **`RAILS_VERSION`** — the Rails gem version installed in the image.
 
-Override without editing the file:
+To pin versions, fill in those values, or override on the command line:
 
 ```sh
 rails-box build --ruby_version 3.4.0 --rails_version 8.0.0   # per-value override

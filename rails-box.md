@@ -59,13 +59,14 @@ If neither is found, it errors with an install hint.
 
 ```json
 {
-  "RUBY_IMAGE_VERSION": "4.0.10",
-  "RAILS_VERSION":      "8.1.4.1"
+  "RUBY_IMAGE_VERSION": "",
+  "RAILS_VERSION":      ""
 }
 ```
 
 - `RUBY_IMAGE_VERSION` — base `ruby:x.y.z` image to pull.
 - `RAILS_VERSION` — Rails gem version installed in the image.
+- Empty = `latest`.
 
 The script reads `config.json` from the current directory, falling back to the
 one in the repository. `--config PATH` selects another file, and

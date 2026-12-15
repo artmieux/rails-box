@@ -70,16 +70,15 @@ teardown() {
   [[ "$output" == *"not installed"* ]]
 }
 
-@test "builds with the repo default config" {
+@test "defaults to latest when the repo config is empty" {
   fake_path jq podman
   cd "$(mktemp -d)"
   run "$RAILS_BOX" build
   [ "$status" -eq 0 ]
   local log_line
   log_line="$(head -n1 "$ENGINE_LOG")"
-  [[ "$log_line" == *"-t rails-box -t rails-box-4.0.10-8.1.4.1"* ]]
-  [[ "$log_line" == *"--build-arg ruby_image_version=4.0.10"* ]]
-  [[ "$log_line" == *"--build-arg rails_version=8.1.4.1"* ]]
+  [[ "$log_line" == *"-t rails-box -t rails-box-latest-latest"* ]]
+  [[ "$log_line" == *"--build-arg ruby_image_version=latest"* ]]
 }
 
 @test "uses a config.json in the current directory" {
@@ -174,7 +173,7 @@ JSON
   [[ "$log_line" == *"-t rails-box-myapp"* ]]
   [[ "$log_line" == *"--build-arg app_gemfile=true"* ]]
   [[ "$log_line" != *"-t rails-box -t"* ]]
-  [[ "$log_line" != *"-t rails-box-4.0.10-8.1.4.1"* ]]
+  [[ "$log_line" != *"-t rails-box-latest-latest"* ]]
 }
 
 @test "honors --name for the complete image tag" {
