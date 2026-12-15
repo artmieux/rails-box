@@ -17,10 +17,8 @@ class RailsBox < Formula
   homepage "https://github.com/artmieux/rails-box"
   license "MIT"
 
-  # Once a release is tagged, uncomment these and fill in the sha256
-  # (`brew fetch` or `shasum -a 256` can compute it for you):
-  # url "https://github.com/artmieux/rails-box/archive/refs/tags/v0.1.0.tar.gz"
-  # sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  url "https://github.com/artmieux/rails-box/archive/refs/tags/v0.1.0.tar.gz"
+  sha256 "91ceccf473a60601c2825c619bdd1f7ebe6f0cc9e5d0832f15a07f43659716f8"
   head "https://github.com/artmieux/rails-box.git", branch: "main"
 
   depends_on "jq"
