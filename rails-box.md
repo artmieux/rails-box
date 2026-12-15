@@ -18,6 +18,9 @@ environment to run `rails` commands.
 | `Dockerfile` | Builds from `ruby:<version>`; installs the minimal rails-only Gemfile, or (via the `app_gemfile` arg) a project's `Gemfile`. |
 | `make_gemfile.rb` | Generates the `Gemfile` (`gem 'rails'`, optionally version-pinned), from `RAILS_VERSION` env or `config.json`. |
 | `config.json` | Version pins: `RUBY_IMAGE_VERSION` (base image) and `RAILS_VERSION` (Rails gem). Empty = `latest`. |
+| `install.sh` | One-line installer (downloads the script + siblings, symlinks into `$PATH`). |
+| `homebrew/rails-box.rb` | Homebrew formula (for publishing via a tap). |
+| `.github/workflows/ci.yml` | CI: runs the bats suite on push/PR. |
 | `README.md` | User-facing docs. |
 | `test/` | Bats test suite (mocks the engine + `jq`). |
 | `LICENSE` | MIT. |
@@ -97,5 +100,5 @@ Bats tests in `test/` mock the container engine and `jq` (fakes in
   mount may need a relabel suffix (e.g. `:Z`) — not required on macOS.
 - The `rails-box` script is meant to be symlinked into `$PATH`. It resolves
   `make_gemfile.rb` and the `Dockerfile` from its own directory (not the cwd),
-  so the clone must stay in place. (`config.json` is looked up in the cwd
-  first, falling back to the clone.)
+  so those files must stay alongside it. (`config.json` is looked up in the cwd
+  first, falling back to the script's directory.)

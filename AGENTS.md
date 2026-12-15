@@ -29,7 +29,11 @@ it works, and its conventions.
   via `--config`, `--ruby_version`, `--rails_version`. Empty values default to
   `latest`.
 - **Tests:** Bats suite in `test/` (`bats test/`). It mocks the container
-  engine and `jq` via fakes in `test/bin/`, so no Docker/Podman is needed.
+  engine and `jq` via fakes in `test/bin/`, so no Docker/Podman is needed. CI
+  runs it via `.github/workflows/ci.yml`.
+- **Distribution:** `install.sh` and `homebrew/rails-box.rb` enumerate the
+  script's sibling files (`rails-box`, `config.json`, `make_gemfile.rb`,
+  `Dockerfile`) — if you add or rename a sibling, update both.
 
 ## Conventions
 
