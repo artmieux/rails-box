@@ -13,9 +13,13 @@ curl -fsSL https://raw.githubusercontent.com/artmieux/rails-box/main/install.sh 
 # or: brew tap artmieux/rails-box && brew install rails-box
 ```
 
-Bootstrapping is normally a chicken-and-egg: `rails new` is itself a Rails
-command, so you'd install Ruby *and* Rails before creating a project. The image
-already ships both, so you skip that:
+Bootstrapping is normally a chicken-and-egg: You need Ruby and Rails installed
+to use `rails new`, but I'd prefer to manage my Ruby versions with other tools
+and have per-project `.ruby-version` and `Gemfile`, which require a local Ruby,
+bundler, etc.
+
+`rails-box` automates building and using an image with Ruby and Rails, so you
+can skip all that:
 
 ```sh
 rails-box new myapp --skip-bundle            # 1. create the project
@@ -25,15 +29,6 @@ rails-box -t myapp generate scaffold Post title:string body:text
 rails-box -t myapp db:migrate                # 3. migrations, console, etc. just work
 rails-box -t myapp console
 ```
-
-Pin the Ruby and Rails versions:
-
-```sh
-rails-box build --ruby_version 3.4.0 --rails_version 8.0.0
-rails-box -t 3.4.0-8.0.0 new otherapp --skip-bundle
-```
-
-Use a container image — no need to install Ruby, rbenv, or match gem versions on your machine.
 
 ## Motivation
 
