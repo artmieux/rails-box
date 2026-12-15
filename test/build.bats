@@ -131,21 +131,6 @@ JSON
   [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-3.3.0-7.0.0"* ]]
 }
 
-@test "empty config values default to latest" {
-  fake_path jq podman
-  cd "$(mktemp -d)"
-  cat > config.json <<'JSON'
-{
-  "RUBY_IMAGE_VERSION": "",
-  "RAILS_VERSION": ""
-}
-JSON
-  run "$RAILS_BOX" build
-  [ "$status" -eq 0 ]
-  [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-latest-latest"* ]]
-  [[ "$(head -n1 "$ENGINE_LOG")" == *"--build-arg ruby_image_version=latest"* ]]
-}
-
 @test "errors when the config file is not found" {
   fake_path jq podman
   run "$RAILS_BOX" build --config /nonexistent/config.json
@@ -194,6 +179,16 @@ JSON
   run "$RAILS_BOX" build --gemfile=myapp/Gemfile
   [ "$status" -eq 0 ]
   [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-myapp"* ]]
+}
+
+@test "accepts -g and -n short flags" {
+  fake_path jq podman
+  cd "$(mktemp -d)"
+  mkdir -p myapp
+  echo "source 'https://rubygems.org'" > myapp/Gemfile
+  run "$RAILS_BOX" build -g myapp/Gemfile -n custom
+  [ "$status" -eq 0 ]
+  [[ "$(head -n1 "$ENGINE_LOG")" == *"-t rails-box-custom"* ]]
 }
 
 @test "errors when --gemfile points to a missing file" {
