@@ -22,12 +22,11 @@ bundler, etc.
 can skip all that:
 
 ```sh
-rails-box new myapp --skip-bundle            # 1. create the project
-rails-box build --gemfile myapp/Gemfile      # 2. one image with the app's gems
-cd myapp
-rails-box -t myapp generate scaffold Post title:string body:text
-rails-box -t myapp db:migrate                # 3. migrations, console, etc. just work
-rails-box -t myapp console
+rails-box new myapp --skip-bundle            # latest Ruby and Rails
+
+# or pin the versions first, then bootstrap
+rails-box build --ruby_version 3.4.0 --rails_version 8.0.0
+rails-box -t 3.4.0-8.0.0 new myapp --skip-bundle
 ```
 
 ## Motivation
@@ -117,28 +116,24 @@ This builds a Ruby image with Rails installed, tagged as `rails-box`
 
 Use `-p` to set the target platform (e.g. `linux/amd64` for Apple Silicon Macs to avoid native gem compilation issues). Pass `-h` to see usage details.
 
-### Complete image (run a project's full command set)
+### Optional: per-project "complete" image
 
-The image above is deliberately thin — it contains only Rails, so it can
-bootstrap a project (`rails new`) but not run a project's own commands, which
-need the gems from that project's `Gemfile` (`propshaft`, `sqlite3`, `puma`, …).
+The thin image can bootstrap a project (`rails new`) but not run a project's
+own commands, which need the gems from that project's `Gemfile` (`propshaft`,
+`sqlite3`, `puma`, …).
 
-To build a project-specific image that can run `generate`, `db:migrate`,
-`console`, and the rest, point `--gemfile` at the project's `Gemfile`:
-
-```sh
-rails-box build --gemfile path/to/myapp/Gemfile --name myapp
-```
-
-This installs the project's gems and tags the image `rails-box-myapp`.
-`--name` defaults to the `Gemfile`'s parent directory, so it can be omitted
-when that's already the name you want. Then drive the project with `-t`:
+If you also want `generate`/`db:migrate`/`console`, build a per-project image:
 
 ```sh
+rails-box build --gemfile myapp/Gemfile      # 1. one image with the app's gems
 cd myapp
 rails-box -t myapp generate scaffold Post title:string body:text
-rails-box -t myapp db:migrate
+rails-box -t myapp db:migrate                # 2. everything just works
+rails-box -t myapp console
 ```
+
+`--name` overrides the tag name; it defaults to the `Gemfile`'s parent
+directory.
 
 ## Creating a new Rails app
 
