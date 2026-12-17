@@ -2,7 +2,9 @@
 
 [![CI](https://github.com/artmieux/rails-box/actions/workflows/ci.yml/badge.svg)](https://github.com/artmieux/rails-box/actions/workflows/ci.yml)
 
-Run any Rails command without installing Ruby or Rails locally — generators, migrations, console, and more.
+Run any Rails command locally from a container, without installing Ruby or Rails locally.
+Start a Rails project and let bundler take care of the libraries, including Rails itself.
+Run any Rails command with any Ruby and Rails versions — generators, migrations, console, and more.
 
 ## Installation
 
@@ -20,17 +22,26 @@ brew trust artmieux/rails-box
 brew install rails-box
 ```
 
-See [Prerequisites](#prerequisites) below before installing.
+### Prerequisites
 
-## Quick start
+- A container engine — either [Podman](https://podman.io/) or
+  [Docker Desktop](https://docs.docker.com/desktop/). Both work; the script
+  prefers Podman when both are installed.
+- [jq](https://jqlang.github.io/jq/) — a lightweight JSON processor (needed to
+  build an image; install via `brew install jq` on macOS).
+- A local Ruby installation is not necessary to run Rails in the container, but local Ruby and Bundler will be necessary for development after that. A Ruby version manager such as RVM, rbenv, asdf, etc. Is highly recommended 
 
-Bootstrapping a Rails app is often a chicken-and-egg problem: `rails new` needs Ruby and Rails installed, but many people prefer to manage Ruby versions with other tools. A per-project `.ruby-version` and `Gemfile` add a further requirement — a local Ruby and Bundler.
+## Bootstrap a Rails project
 
-`rails-box` automates building and using an image with Ruby and Rails, so you
-can skip all that:
+Bootstrapping a Rails app is often a chicken-and-egg problem: `rails new` needs Ruby and Rails installed on your machine, but once installed they are not needed anymore, as it is better to let Bundler take over.
+
+`rails-box` automates building and using an image with Ruby and Rails, so you can skip all that:
 
 ```sh
-rails-box new myapp --skip-bundle            # latest Ruby and Rails
+# Defaults to the latest Ruby and Rails
+rails-box new myapp --skip-bundle     # The `--skip-bundle` option is recommended to avoid compilation issues on certain platforms; run `bundle install` locally on the project instead.      
+cd myproject                                
+bundle install                               
 
 # or pin the versions first, then bootstrap
 rails-box build --ruby_version 3.4.0 --rails_version 8.0.0
@@ -39,16 +50,13 @@ rails-box -t 3.4.0-8.0.0 new myapp --skip-bundle
 
 ## Motivation
 
-Bundler already manages a Rails project's dependencies — every generated project ships with its own `Gemfile` and `Gemfile.lock`. You don't need Rails installed globally; you just need a Ruby environment to run `rails new` once.
+Keep your development environment clean, without global Rails versions accumulating that get outdated and never used again.
 
-Rails Box provides exactly that: a thin container image with Ruby and the Rails gem. Use it to bootstrap the project, then `cd` into it and let Bundler take over. The gems in the image are only used to generate the project — after that, your local Bundler installs whatever the project's `Gemfile` specifies.
+Rails Box provides a thin container image with Ruby and the Rails gem. Use it to bootstrap the project, then `cd` into it and let Bundler take over. The gems in the image are only used to generate the project — after that, your local Bundler installs whatever the project's `Gemfile` specifies.
 
-## Why not just …?
+### Why not just …?
 
-`rails-box` isn't a replacement for a full local Ruby environment — a daily Rails
-developer may still want rbenv/mise for editor and debugger integration. It's
-for the times when you want to run a Rails command *now* without
-installing or maintaining a Ruby toolchain.
+`rails-box` isn't a replacement for a full local Ruby environment — a daily Rails developer may still want rbenv/mise for editor and debugger integration. It's for the times when you want to run a Rails command *now* without installing or maintaining a Ruby toolchain.
 
 | Instead of | rails-box |
 |------------|-----------|
@@ -60,19 +68,10 @@ installing or maintaining a Ruby toolchain.
 
 Two things set it apart:
 
-- **Podman *or* Docker** — rootless Podman works out of the box, with no Docker
-  Desktop license or daemon required.
-- **Optional "complete" images** — if you want more than bootstrapping,
-  `rails-box build --gemfile` bakes a project's gems into its own image so
-  `generate`/`db:migrate`/`console` work too.
+- **Podman *or* Docker** — rootless Podman or Docker work out of the box.
+- **Optional "complete" images** — if you want more than bootstrapping, `rails-box build --gemfile` bakes a project's gems into its own image so `generate`/`db:migrate`/`console` work too.
 
-## Prerequisites
-
-- A container engine — either [Podman](https://podman.io/) or
-  [Docker Desktop](https://docs.docker.com/desktop/). Both work; the script
-  prefers Podman when both are installed.
-- [jq](https://jqlang.github.io/jq/) — a lightweight JSON processor (needed to
-  build an image; install via `brew install jq` on macOS).
+## Beyond simple bootstrapping
 
 ### Choosing the container engine
 
@@ -89,7 +88,7 @@ CONTAINER_ENGINE=docker rails-box build
 CONTAINER_ENGINE=docker rails-box new myapp --skip-bundle
 ```
 
-## Specifying versions
+### Specifying versions
 
 Versions are read from `config.json`, which the script looks for in the current
 directory first, falling back to the one in the repository. Empty values default
@@ -112,7 +111,7 @@ rails-box build --ruby_version 3.4.0 --rails_version 8.0.0   # per-value overrid
 rails-box build --config path/to/config.json                 # use another file
 ```
 
-## Building the image
+### Building the image
 
 ```sh
 rails-box build [-p PLATFORM] [-g GEMFILE] [-n NAME] [--config PATH] [--ruby_version V] [--rails_version V]
@@ -124,7 +123,7 @@ This builds a Ruby image with Rails installed, tagged as `rails-box`
 
 Use `-p` to set the target platform. On Apple Silicon Macs, `linux/amd64` runs the container under emulation, which some packages (or specific Ruby/Rails versions) need to avoid native-gem compilation issues. Pass `-h` to see usage details.
 
-### Optional: per-project "complete" image
+#### Optional: per-project "complete" image
 
 The thin image can bootstrap a project (`rails new`) but not run a project's
 own commands, which need the gems from that project's `Gemfile` (`propshaft`,
@@ -143,26 +142,7 @@ rails-box -t myapp console
 `--name` overrides the tag name; it defaults to the `Gemfile`'s parent
 directory.
 
-## Creating a new Rails app
-
-```sh
-rails-box new myproject --skip-bundle
-cd myproject
-bundle install
-```
-
-To bootstrap with specific versions, build a pinned image and select it with `-t`:
-
-```sh
-rails-box build --ruby_version 3.4.0 --rails_version 8.0.0
-rails-box -t 3.4.0-8.0.0 new myproject --skip-bundle
-```
-
-Use `-t` to select a specific tagged image (a versioned build or a complete image); the `rails-box-` prefix is added automatically.
-
-> The `--skip-bundle` option is recommended to avoid compilation issues on certain platforms; run `bundle install` locally on the project instead.
-
-## Running other Rails commands
+### Running other Rails commands
 
 Any Rails command can be invoked, not just `new`:
 
