@@ -4,19 +4,27 @@
 
 Run any Rails command without installing Ruby or Rails locally — generators, migrations, console, and more.
 
-## Quick start
+## Installation
 
-Install it:
+Install the latest release with the one-line installer:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/artmieux/rails-box/main/install.sh | sh
-# or: brew tap artmieux/rails-box && brew trust artmieux/rails-box && brew install rails-box
 ```
 
-Bootstrapping is normally a chicken-and-egg: You need Ruby and Rails installed
-to use `rails new`, but I'd prefer to manage my Ruby versions with other tools
-and have per-project `.ruby-version` and `Gemfile`, which require a local Ruby,
-bundler, etc.
+Or via Homebrew:
+
+```sh
+brew tap artmieux/rails-box
+brew trust artmieux/rails-box
+brew install rails-box
+```
+
+See [Prerequisites](#prerequisites) below before installing.
+
+## Quick start
+
+Bootstrapping a Rails app is often a chicken-and-egg problem: You need Ruby and Rails installed to use `rails new`, but I'd prefer to manage my Ruby versions with other tools and have per-project `.ruby-version` and `Gemfile`, which require a local Ruby, bundler, etc.
 
 `rails-box` automates building and using an image with Ruby and Rails, so you
 can skip all that:
