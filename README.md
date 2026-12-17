@@ -24,7 +24,7 @@ See [Prerequisites](#prerequisites) below before installing.
 
 ## Quick start
 
-Bootstrapping a Rails app is often a chicken-and-egg problem: You need Ruby and Rails installed to use `rails new`, but I'd prefer to manage my Ruby versions with other tools and have per-project `.ruby-version` and `Gemfile`, which require a local Ruby, bundler, etc.
+Bootstrapping a Rails app is often a chicken-and-egg problem: `rails new` needs Ruby and Rails installed, but many people prefer to manage Ruby versions with other tools. A per-project `.ruby-version` and `Gemfile` add a further requirement — a local Ruby and Bundler.
 
 `rails-box` automates building and using an image with Ruby and Rails, so you
 can skip all that:
@@ -45,23 +45,23 @@ Rails Box provides exactly that: a thin container image with Ruby and the Rails 
 
 ## Why not just …?
 
-rails-box isn't a replacement for a full local Ruby environment — a daily Rails
+`rails-box` isn't a replacement for a full local Ruby environment — a daily Rails
 developer may still want rbenv/mise for editor and debugger integration. It's
-for the rest of the time: you want to run a Rails command *now* without
+for the times when you want to run a Rails command *now* without
 installing or maintaining a Ruby toolchain.
 
 | Instead of | rails-box |
 |------------|-----------|
-| [rbenv](https://github.com/rbenv/rbenv) / [mise](https://mise.jdx.dev) / [asdf](https://asdf-vm.com) — install & switch Ruby versions | No local Ruby at all; the image carries it |
-| [Docker Compose](https://docs.docker.com/compose/) + a custom `Dockerfile` | Zero config for the common case; one shared image |
+| [rbenv](https://github.com/rbenv/rbenv) / [mise](https://mise.jdx.dev) / [asdf](https://asdf-vm.com) — install and switch Ruby versions | No local Ruby at all; the image carries it |
+| [Docker Compose](https://docs.docker.com/compose/) and a custom `Dockerfile` | Zero config for the common case; one shared image |
 | [Devcontainers](https://containers.dev) — a full containerized editor environment | Lighter: just run commands, no editor plumbing |
 | `docker run -it ruby:3 rails …` typed by hand | Version pinning, image tags, mount handling, engine autodetect — one command |
 | `brew install ruby` (system Ruby) | Isolated, no PATH or version conflicts |
 
 Two things set it apart:
 
-- **Podman *or* Docker** — rootless Podman works out of the box, no Docker
-  Desktop license or daemon.
+- **Podman *or* Docker** — rootless Podman works out of the box, with no Docker
+  Desktop license or daemon required.
 - **Optional "complete" images** — if you want more than bootstrapping,
   `rails-box build --gemfile` bakes a project's gems into its own image so
   `generate`/`db:migrate`/`console` work too.
@@ -72,7 +72,7 @@ Two things set it apart:
   [Docker Desktop](https://docs.docker.com/desktop/). Both work; the script
   prefers Podman when both are installed.
 - [jq](https://jqlang.github.io/jq/) — a lightweight JSON processor (needed to
-  build an image; install via `brew install jq` on macOS)
+  build an image; install via `brew install jq` on macOS).
 
 ### Choosing the container engine
 
@@ -102,7 +102,7 @@ to `latest` — a fresh checkout just uses the newest Ruby and Rails:
 }
 ```
 
-- **`RUBY_IMAGE_VERSION`** — which `ruby:x.y.z` base image the container engine pulls.
+- **`RUBY_IMAGE_VERSION`** — the `ruby:x.y.z` base image the container engine pulls.
 - **`RAILS_VERSION`** — the Rails gem version installed in the image.
 
 To pin versions, fill in those values, or override on the command line:
@@ -160,7 +160,7 @@ rails-box -t 3.4.0-8.0.0 new myproject --skip-bundle
 
 Use `-t` to select a specific tagged image (a versioned build or a complete image); the `rails-box-` prefix is added automatically.
 
-> The `--skip-bundle` option is recommended to avoid compilation issues when compiling from a container on certain platforms. Running `bundle install` locally on the project folder avoids these issues.
+> The `--skip-bundle` option is recommended to avoid compilation issues on certain platforms; run `bundle install` locally on the project instead.
 
 ## Running other Rails commands
 
@@ -175,7 +175,7 @@ This runs the command inside the latest image (or the tagged image selected by `
 > Commands that act on an existing project (`generate`, `db:migrate`, `console`,
 > …) need the project's gems, which the thin image doesn't include. Build a
 > complete image with `rails-box build --gemfile` (above) and select it with
-> `rails-box -t <name>` for those.
+> `rails-box -t <name>` to run them.
 
 Pass `-h` to see usage details.
 
@@ -200,5 +200,5 @@ so no Docker/Podman installation is required:
 bats test/
 ```
 
-The suite covers `rails-box` (run + build modes) and `make_gemfile.rb` —
+The suite covers `rails-box` (run and build modes) and `make_gemfile.rb` —
 engine selection, config mapping, flag handling, and error paths.
