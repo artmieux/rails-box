@@ -122,7 +122,7 @@ This builds a Ruby image with Rails installed, tagged as `rails-box`
 (convenience alias for the latest build) and `rails-box-<ruby_v>-<rails_v>`
 (versioned, so multiple configurations can coexist).
 
-Use `-p` to set the target platform (e.g. `linux/amd64` for Apple Silicon Macs to avoid native gem compilation issues). Pass `-h` to see usage details.
+Use `-p` to set the target platform. On Apple Silicon Macs, `linux/amd64` runs the container under emulation, which some packages (or specific Ruby/Rails versions) need to avoid native-gem compilation issues. Pass `-h` to see usage details.
 
 ### Optional: per-project "complete" image
 
