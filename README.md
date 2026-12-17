@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/artmieux/rails-box/actions/workflows/ci.yml/badge.svg)](https://github.com/artmieux/rails-box/actions/workflows/ci.yml)
 
-Run any Rails command locally from a container, without installing Ruby or Rails locally.
-Start a Rails project and let bundler take care of the libraries, including Rails itself.
-Run any Rails command with any Ruby and Rails versions — generators, migrations, console, and more.
+Run any Rails command — generators, migrations, console, and more — without
+installing Ruby or Rails locally. Bootstrap a new project, then let Bundler
+manage its dependencies, Rails included.
 
 ## Installation
 
@@ -29,19 +29,19 @@ brew install rails-box
   prefers Podman when both are installed.
 - [jq](https://jqlang.github.io/jq/) — a lightweight JSON processor (needed to
   build an image; install via `brew install jq` on macOS).
-- A local Ruby installation is not necessary to run Rails in the container, but local Ruby and Bundler will be necessary for development after that. A Ruby version manager such as RVM, rbenv, asdf, etc. Is highly recommended 
+- A local Ruby installation is not necessary to run Rails in the container, but local Ruby and Bundler will be necessary for development after that. A Ruby version manager such as RVM, rbenv, mise, or asdf is highly recommended.
 
 ## Bootstrap a Rails project
 
-Bootstrapping a Rails app is often a chicken-and-egg problem: `rails new` needs Ruby and Rails installed on your machine, but once installed they are not needed anymore, as it is better to let Bundler take over.
+Bootstrapping a Rails app is a chicken-and-egg problem: `rails new` normally requires Ruby and Rails installed, but you only need them for that one command — after the project exists, Bundler takes over.
 
 `rails-box` automates building and using an image with Ruby and Rails, so you can skip all that:
 
 ```sh
 # Defaults to the latest Ruby and Rails
-rails-box new myapp --skip-bundle     # The `--skip-bundle` option is recommended to avoid compilation issues on certain platforms; run `bundle install` locally on the project instead.      
-cd myproject                                
-bundle install                               
+rails-box new myapp --skip-bundle     # The `--skip-bundle` option is recommended to avoid compilation issues on certain platforms; run `bundle install` locally on the project instead.
+cd myapp
+bundle install
 
 # or pin the versions first, then bootstrap
 rails-box build --ruby_version 3.4.0 --rails_version 8.0.0
@@ -50,7 +50,7 @@ rails-box -t 3.4.0-8.0.0 new myapp --skip-bundle
 
 ## Motivation
 
-Keep your development environment clean, without global Rails versions accumulating that get outdated and never used again.
+Keep your development environment clean, without a pile of global Rails versions going stale.
 
 Rails Box provides a thin container image with Ruby and the Rails gem. Use it to bootstrap the project, then `cd` into it and let Bundler take over. The gems in the image are only used to generate the project — after that, your local Bundler installs whatever the project's `Gemfile` specifies.
 
@@ -60,7 +60,7 @@ Rails Box provides a thin container image with Ruby and the Rails gem. Use it to
 
 | Instead of | rails-box |
 |------------|-----------|
-| [rbenv](https://github.com/rbenv/rbenv) / [mise](https://mise.jdx.dev) / [asdf](https://asdf-vm.com) — install and switch Ruby versions | No local Ruby at all; the image carries it |
+| [RVM](https://rvm.io) / [rbenv](https://github.com/rbenv/rbenv) / [mise](https://mise.jdx.dev) / [asdf](https://asdf-vm.com) — install and switch Ruby versions | No local Ruby at all; the image carries it |
 | [Docker Compose](https://docs.docker.com/compose/) and a custom `Dockerfile` | Zero config for the common case; one shared image |
 | [Devcontainers](https://containers.dev) — a full containerized editor environment | Lighter: just run commands, no editor plumbing |
 | `docker run -it ruby:3 rails …` typed by hand | Version pinning, image tags, mount handling, engine autodetect — one command |
@@ -68,10 +68,10 @@ Rails Box provides a thin container image with Ruby and the Rails gem. Use it to
 
 Two things set it apart:
 
-- **Podman *or* Docker** — rootless Podman or Docker work out of the box.
+- **Podman *or* Docker** — Podman or Docker work out of the box.
 - **Optional "complete" images** — if you want more than bootstrapping, `rails-box build --gemfile` bakes a project's gems into its own image so `generate`/`db:migrate`/`console` work too.
 
-## Beyond simple bootstrapping
+## Reference
 
 ### Choosing the container engine
 
